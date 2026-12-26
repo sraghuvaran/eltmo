@@ -1,0 +1,15 @@
+# Business terms of the public demo (backend/app/publicdemo.py adds them to the Glossary page).
+- name: Net revenue
+  definition: What customers paid for products after discounts, without tax and shipping. Returned orders still count.
+  synonyms: [revenue, sales]
+  owner: finance-data@example.com
+  domain: finance
+- name: Average order value
+  definition: Net revenue divided by the number of orders.
+  synonyms: [AOV]
+  owner: finance-data@example.com
+  domain: finance
+- name: Active customer
+  definition: A customer who placed at least one order in the last 90 days.
+  owner: growth-data@example.com
+  domain: customer

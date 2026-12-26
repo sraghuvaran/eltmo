@@ -1,0 +1,23 @@
+{{- $nss := (include "eltmo.namespaces" . | fromYaml).items }}
+{{- range $ns := $nss }}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "eltmo.fullname" $ }}-config
+  namespace: {{ $ns }}
+  labels: {{- include "eltmo.labels" $ | nindent 4 }}
+data:
+  {{ include "eltmo.prefix" $ }}DATA_DIR: /data
+  {{ include "eltmo.prefix" $ }}PUBLIC_URL: {{ $.Values.publicUrl | quote }}
+  {{ include "eltmo.prefix" $ }}AUTH: {{ $.Values.auth | toString | quote }}
+  {{- if not $.Values.legacyNames }}
+  ELTMO_METRICS_PREFIX: eltmo
+  {{- end }}
+  DO_NOT_TRACK: "1"
+  DBT_SEND_ANONYMOUS_USAGE_STATS: "false"
+  RUNTIME__DLTHUB_TELEMETRY: "false"
+  {{- range $k, $v := $.Values.env }}
+  {{ $k }}: {{ $v | toString | quote }}
+  {{- end }}
+{{- end }}

@@ -1,0 +1,19 @@
+version: 2
+
+models:
+  - name: mkt_campaign_performance
+    description: Campaign spend against budget, CTR and cost per click.
+    columns:
+      - {name: campaign_id, data_tests: [unique, not_null]}
+  - name: mkt_channel_roas
+    description: Monthly return on ad spend per channel, using last-touch attribution.
+  - name: mkt_customer_acquisition
+    description: New customers and customer acquisition cost (CAC) per channel and month.
+  - name: mkt_funnel_daily
+    description: Daily session funnel (cart, checkout, order) per traffic source.
+  - name: mkt_cohort_retention
+    description: Share of each monthly cohort still ordering N months later.
+  - name: mkt_promo_effectiveness
+    description: Revenue generated per dollar of promotion discount.
+  - name: mkt_attribution_comparison
+    description: Revenue by channel under first-touch and last-touch attribution.

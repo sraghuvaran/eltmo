@@ -1,0 +1,33 @@
+# Defaults for the single-VM install (one node, k3s). install.sh layers values.local.yaml on top.
+image: { repository: eltmo, tag: latest, pullPolicy: Never }   # imported into k3s by install.sh
+app:
+  embeddedRunner: false     # the web app runs nothing; runner pools do
+  replicas: 1
+  podDisruptionBudget: { enabled: false }
+  resources: { requests: { cpu: 500m, memory: 1Gi }, limits: { memory: 4Gi } }
+persistence:
+  storageClass: local-path
+  accessModes: [ReadWriteOnce]    # one node, so RWO is enough
+  size: 20Gi
+postgresql:
+  enabled: true                   # bundled app database; set false and database.url for a managed one
+  persistence: { size: 10Gi, storageClass: local-path }
+ingress:
+  enabled: true
+  className: traefik              # k3s ships Traefik
+# One runner pool per environment. Each run is its own pod (Kubernetes executor) on this node,
+# so a heavy run can't starve the web app. The web app itself runs nothing.
+env:
+  ELTMO_ENFORCE_ENV_POOLS: "on"
+  ELTMO_DEFAULT_POOL: dev
+runners:
+  defaults:
+    executor: kubernetes
+    capacity: 2
+    resources: { requests: { cpu: 100m, memory: 256Mi }, limits: { memory: 1Gi } }
+    jobPod:
+      resources: { requests: { cpu: 500m, memory: 1Gi }, limits: { cpu: "2", memory: 4Gi } }
+  pools:
+    - { name: dev, pools: [dev] }
+    - { name: stage, pools: [stage] }
+    - { name: prod, pools: [prod] }

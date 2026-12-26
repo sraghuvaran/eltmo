@@ -1,0 +1,9 @@
+store_id,store_name,city,region,country,opened_on,square_feet
+1,Austin Flagship,Austin,TX,US,2020-02-01,9000
+2,Denver Flagship,Denver,CO,US,2021-03-01,4000
+3,Seattle Flagship,Seattle,WA,US,2022-04-01,9000
+4,Chicago Flagship,Chicago,IL,US,2023-05-01,9000
+5,Boston Outlet,Boston,MA,US,2019-06-01,12000
+6,Portland Outlet,Portland,OR,US,2020-07-01,6500
+7,Toronto Outlet,Toronto,ON,CA,2021-08-01,12000
+8,Vancouver Outlet,Vancouver,BC,CA,2022-09-01,12000

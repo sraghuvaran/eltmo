@@ -1,0 +1,18 @@
+version: 2
+
+sources:
+  - name: weather
+    description: Daily weather per store city, loaded by the dlt pipeline ingest/store_weather.py from the Open-Meteo API.
+    schema: raw_weather
+    loader: dlt
+    meta: {owner: data-platform, dlt_pipeline: ingest/store_weather.py}
+    tables:
+      - name: daily_weather
+        description: One row per store city and day. Run the store_weather pipeline (Ingestion page) to load it.
+        columns:
+          - name: city
+          - name: date
+          - name: temperature_2m_max
+            description: Highest air temperature of the day, in °C.
+          - name: precipitation_sum
+            description: Rain and snow of the day, in mm.

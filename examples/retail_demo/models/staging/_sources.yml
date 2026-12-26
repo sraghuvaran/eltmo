@@ -1,0 +1,84 @@
+version: 2
+
+sources:
+  - name: shop
+    description: Orders, payments and fulfilment exported nightly from the e-commerce platform.
+    schema: "{{ target.schema }}_raw"
+    loader: seed
+    meta: {owner: commerce-eng}
+    freshness:
+      warn_after: {count: 2, period: day}
+      error_after: {count: 30, period: day}
+    tables:
+      - name: raw_orders
+        description: One row per order placed on any channel.
+        loaded_at_field: ordered_at
+        columns:
+          - name: id
+            description: Order id.
+            data_tests: [unique, not_null]
+      - name: raw_order_items
+        description: Line items of each order.
+        freshness: null
+      - name: raw_payments
+        description: Payment attempts, amounts in cents.
+        loaded_at_field: created_at
+      - name: raw_shipments
+        description: Carrier shipments for online orders.
+        freshness: null
+      - name: raw_returns
+        description: Returned items and refunds.
+        freshness: null
+      - name: raw_customers
+        description: Registered customer accounts.
+        freshness: null
+      - name: raw_customer_addresses
+        description: Customer shipping addresses with validity start.
+        freshness: null
+  - name: catalog
+    description: Product information management (PIM) system.
+    schema: "{{ target.schema }}_raw"
+    loader: seed
+    meta: {owner: merchandising}
+    tables:
+      - name: raw_products
+      - name: raw_product_categories
+      - name: raw_suppliers
+      - name: raw_purchase_orders
+  - name: operations
+    description: Store systems and the warehouse management system.
+    schema: "{{ target.schema }}_raw"
+    loader: seed
+    tables:
+      - name: raw_inventory_snapshots
+        description: Weekly on-hand units per product and store.
+      - name: raw_stores
+      - name: raw_employees
+  - name: marketing
+    description: Ad platforms and the promotions engine.
+    schema: "{{ target.schema }}_raw"
+    loader: seed
+    tables:
+      - name: raw_promotions
+      - name: raw_marketing_campaigns
+      - name: raw_ad_spend
+        description: Daily spend, impressions and clicks per campaign.
+  - name: web
+    description: Clickstream and reviews from the website and mobile app.
+    schema: "{{ target.schema }}_raw"
+    loader: seed
+    tables:
+      - name: raw_web_sessions
+      - name: raw_product_reviews
+  - name: support
+    description: Helpdesk tickets.
+    schema: "{{ target.schema }}_raw"
+    loader: seed
+    tables:
+      - name: raw_support_tickets
+  - name: finance
+    description: Treasury reference data.
+    schema: "{{ target.schema }}_raw"
+    loader: seed
+    tables:
+      - name: raw_exchange_rates

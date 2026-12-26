@@ -1,0 +1,104 @@
+version: 2
+models:
+- name: customers
+  description: Customer dimension with order history and lifetime value.
+  meta:
+    owner: analytics
+  columns:
+  - name: customer_id
+    description: Primary key.
+    data_tests:
+    - unique
+    - not_null
+    data_type: integer
+  - name: full_name
+    data_type: varchar
+  - name: email
+    data_type: varchar
+  - name: first_order_date
+    data_type: date
+  - name: most_recent_order_date
+    data_type: date
+  - name: number_of_orders
+    data_type: bigint
+  - name: lifetime_value
+    description: Total paid across all orders, in dollars.
+    data_type: numeric(18, 2)
+  config:
+    group: finance
+    access: public
+    contract:
+      enforced: true
+- name: orders
+  description: One row per order with total payment amount.
+  columns:
+  - name: order_id
+    data_tests:
+    - unique
+    - not_null
+  - name: customer_id
+    data_tests:
+    - relationships:
+        arguments:
+          to: ref('customers')
+          field: customer_id
+  config:
+    group: finance
+    access: public
+- name: metricflow_time_spine
+  description: One row per day, used by MetricFlow.
+  time_spine:
+    standard_granularity_column: date_day
+  columns:
+  - name: date_day
+    granularity: day
+groups:
+- name: finance
+  owner:
+    name: Finance analytics
+    email: finance@example.com
+semantic_models:
+- name: orders
+  description: Order facts
+  model: ref('orders')
+  defaults:
+    agg_time_dimension: order_date
+  entities:
+  - name: order
+    type: primary
+    expr: order_id
+  - name: customer
+    type: foreign
+    expr: customer_id
+  dimensions:
+  - name: order_date
+    type: time
+    type_params:
+      time_granularity: day
+  - name: status
+    type: categorical
+  measures:
+  - name: order_total
+    agg: sum
+    expr: amount
+  - name: order_count
+    agg: count
+    expr: order_id
+metrics:
+- name: revenue
+  label: Revenue
+  description: Sum of order payments
+  type: simple
+  type_params:
+    measure: order_total
+- name: orders_placed
+  label: Orders placed
+  type: simple
+  type_params:
+    measure: order_count
+- name: average_order_value
+  label: Average order value
+  type: ratio
+  type_params:
+    numerator: revenue
+    denominator: orders_placed

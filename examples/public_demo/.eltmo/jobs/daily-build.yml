@@ -1,0 +1,8 @@
+name: Daily build
+description: Loads the sample data, builds and tests every model, and refreshes the docs.
+schedule: "0 6 * * *"
+steps:
+  - command: seed
+  - command: build
+    exclude: resource_type:seed
+  - command: docs generate

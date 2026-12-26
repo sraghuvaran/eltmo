@@ -1,0 +1,41 @@
+campaign_id,campaign_name,channel,starts_on,ends_on,budget
+1,Fall Affiliate 1,affiliate,2026-06-10,2026-07-10,5000
+2,Summer Email 2,email,2025-06-19,2025-07-10,5000
+3,Peak Paid Social 3,paid_social,2025-01-08,2025-02-22,10000
+4,Holiday Email 4,email,2026-04-17,2026-05-01,20000
+5,Holiday Email 5,email,2025-04-05,2025-05-05,20000
+6,Trail Display 6,display,2026-06-23,2026-07-07,5000
+7,Trail Email 7,email,2025-09-12,2025-10-12,20000
+8,Trail Email 8,email,2026-07-09,2026-07-30,20000
+9,Holiday Email 9,email,2025-05-02,2025-05-16,5000
+10,Peak Email 10,email,2026-08-25,2026-10-09,10000
+11,Peak Email 11,email,2025-11-30,2026-01-14,40000
+12,Trail Display 12,display,2025-10-10,2025-10-24,10000
+13,Fall Paid Social 13,paid_social,2026-01-12,2026-01-26,10000
+14,Summer Paid Social 14,paid_social,2025-10-01,2025-10-22,10000
+15,Spring Paid Social 15,paid_social,2026-06-15,2026-07-06,20000
+16,Spring Paid Social 16,paid_social,2026-06-10,2026-07-25,5000
+17,Fall Paid Social 17,paid_social,2026-06-18,2026-07-02,20000
+18,Summer Paid Search 18,paid_search,2026-02-15,2026-03-01,20000
+19,Summer Display 19,display,2025-01-12,2025-02-11,10000
+20,Fall Email 20,email,2026-02-19,2026-03-05,5000
+21,Peak Display 21,display,2026-07-14,2026-08-13,5000
+22,Fall Paid Social 22,paid_social,2026-10-03,2026-11-02,10000
+23,Spring Email 23,email,2025-11-26,2025-12-17,5000
+24,Trail Display 24,display,2025-08-07,2025-08-21,40000
+25,Fall Affiliate 25,affiliate,2026-06-12,2026-07-03,5000
+26,Trail Email 26,email,2026-02-11,2026-02-25,20000
+27,Trail Affiliate 27,affiliate,2026-09-30,2026-10-21,10000
+28,Trail Display 28,display,2025-01-19,2025-02-18,5000
+29,Fall Display 29,display,2026-02-01,2026-03-18,20000
+30,Trail Affiliate 30,affiliate,2026-04-24,2026-05-08,40000
+31,Trail Affiliate 31,affiliate,2026-05-23,2026-06-06,10000
+32,Summer Paid Search 32,paid_search,2025-11-20,2025-12-11,10000
+33,Summer Affiliate 33,affiliate,2026-06-28,2026-07-28,20000
+34,Holiday Display 34,display,2025-05-10,2025-05-31,10000
+35,Fall Paid Social 35,paid_social,2026-03-11,2026-04-01,40000
+36,Trail Display 36,display,2025-06-23,2025-07-07,10000
+37,Holiday Display 37,display,2025-11-15,2025-12-30,5000
+38,Holiday Paid Search 38,paid_search,2025-07-29,2025-08-12,5000
+39,Fall Paid Search 39,paid_search,2025-07-25,2025-09-08,40000
+40,Summer Display 40,display,2025-07-08,2025-08-07,10000

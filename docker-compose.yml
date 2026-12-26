@@ -1,0 +1,69 @@
+# A complete team setup on one machine: Eltmo, its own PostgreSQL database, and a
+# PostgreSQL warehouse to build into. Copy .env.example to .env and fill it in first.
+#
+#   cp .env.example .env && docker compose up -d
+#   open http://localhost:8000 and sign in as ELTMO_ADMIN_USER
+services:
+  eltmo:
+    build: .
+    image: eltmo:latest
+    restart: unless-stopped
+    ports: ["8000:8000"]
+    env_file: .env
+    environment:
+      ELTMO_DATABASE_URL: postgresql://studio:${APP_DB_PASSWORD:?copy .env.example to .env and set APP_DB_PASSWORD}@appdb:5432/studio
+      # the demo warehouse below; point these at your real warehouse instead
+      PGHOST: warehouse
+      PGUSER: dbt
+      PGPASSWORD: ${WAREHOUSE_PASSWORD:?copy .env.example to .env and set WAREHOUSE_PASSWORD}
+      PGDATABASE: analytics
+    volumes:
+      - studio-data:/data
+      # how the Upgrade button reaches the updater on this server (deploy/updater); unused without it
+      - ${ELTMO_UPDATER_HOST_DIR:-./.updater}/inbox:/updater/inbox
+      - ${ELTMO_UPDATER_HOST_DIR:-./.updater}/outbox:/updater/outbox:ro
+    depends_on:
+      appdb: { condition: service_healthy }
+      warehouse: { condition: service_healthy }
+
+  # An optional separate runner for environments whose runner pool is "prod":
+  #   docker compose --profile runner up -d
+  runner:
+    image: eltmo:latest
+    profiles: ["runner"]
+    restart: unless-stopped
+    command: ["python", "-m", "app.worker", "--pools", "prod"]
+    stop_grace_period: 1h   # a stopping runner finishes its runs first (ELTMO_DRAIN_SECONDS)
+    healthcheck: { disable: true }
+    env_file: .env
+    environment:
+      ELTMO_DATABASE_URL: postgresql://studio:${APP_DB_PASSWORD:?copy .env.example to .env and set APP_DB_PASSWORD}@appdb:5432/studio
+    volumes:
+      - studio-data:/data
+    depends_on:
+      appdb: { condition: service_healthy }
+
+  appdb:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: studio
+      POSTGRES_PASSWORD: ${APP_DB_PASSWORD:?copy .env.example to .env and set APP_DB_PASSWORD}
+      POSTGRES_DB: studio
+    volumes: [appdb-data:/var/lib/postgresql/data]
+    healthcheck: { test: ["CMD", "pg_isready", "-U", "studio"], interval: 5s, retries: 20 }
+
+  warehouse:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: dbt
+      POSTGRES_PASSWORD: ${WAREHOUSE_PASSWORD:?copy .env.example to .env and set WAREHOUSE_PASSWORD}
+      POSTGRES_DB: analytics
+    volumes: [warehouse-data:/var/lib/postgresql/data]
+    healthcheck: { test: ["CMD", "pg_isready", "-U", "dbt"], interval: 5s, retries: 20 }
+
+volumes:
+  studio-data:
+  appdb-data:
+  warehouse-data:

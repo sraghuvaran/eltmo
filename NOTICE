@@ -1,0 +1,20 @@
+Eltmo
+Copyright 2026 The Eltmo authors
+
+Licensed under the Apache License, Version 2.0 (see LICENSE).
+Contributions are accepted under the Developer Certificate of Origin (see DCO and CONTRIBUTING.md).
+
+This product includes software developed by third parties. Each component is
+distributed under its own license; the full list with versions and licenses is
+in THIRD_PARTY_LICENSES.md and the policy is in docs/licensing.md.
+
+Eltmo orchestrates, but does not include or redistribute, the following
+products, which remain the property of their owners and are used through their
+own licenses: dbt Core and the dbt adapters (Apache-2.0, dbt Labs, LLC),
+dlt (Apache-2.0, dlt Hub), Elementary (Apache-2.0), SQLFluff (MIT).
+
+dbt, dbt Core and dbt Cloud are trademarks of dbt Labs, LLC. Eltmo is an
+independent project and is not affiliated with or endorsed by dbt Labs.
+Snowflake, Databricks, BigQuery, Amazon Redshift, PostgreSQL, DuckDB, Metabase,
+Apache Superset, Power BI and all other product names are trademarks of their
+respective owners and are used only to describe compatibility.

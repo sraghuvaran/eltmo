@@ -1,0 +1,76 @@
+version: 2
+
+semantic_models:
+  - name: orders
+    description: Order facts for revenue and order-count metrics.
+    model: ref('fct_orders')
+    defaults: {agg_time_dimension: order_date}
+    entities:
+      - {name: order, type: primary, expr: order_id}
+      - {name: customer, type: foreign, expr: customer_id}
+    dimensions:
+      - {name: order_date, type: time, type_params: {time_granularity: day}}
+      - {name: sales_channel, type: categorical}
+      - {name: order_status, type: categorical}
+      - {name: is_revenue_order, type: categorical}
+    measures:
+      - {name: net_revenue, agg: sum, description: Net item revenue}
+      - {name: gross_margin, agg: sum, expr: margin_amount}
+      - {name: refunds, agg: sum, expr: refund_amount}
+      - {name: order_count, agg: count, expr: order_id}
+      - {name: ordering_customers, agg: count_distinct, expr: customer_id}
+  - name: customers
+    description: Customer dimension for customer-level metrics.
+    model: ref('dim_customers')
+    defaults: {agg_time_dimension: signup_date}
+    entities:
+      - {name: customer, type: primary, expr: customer_id}
+    dimensions:
+      - {name: signup_date, type: time, type_params: {time_granularity: day}}
+      - {name: customer_tier, type: categorical}
+      - {name: acquisition_channel, type: categorical}
+      - {name: country_code, type: categorical}
+    measures:
+      - {name: customers, agg: count, expr: customer_id}
+      - {name: lifetime_revenue_total, agg: sum, expr: lifetime_revenue}
+
+metrics:
+  - name: revenue
+    label: Revenue
+    description: Net item revenue of revenue orders.
+    type: simple
+    type_params: {measure: net_revenue}
+    filter: "{{ Dimension('order__is_revenue_order') }} = true"
+  - name: gross_margin
+    label: Gross margin
+    type: simple
+    type_params: {measure: gross_margin}
+    filter: "{{ Dimension('order__is_revenue_order') }} = true"
+  - name: gross_margin_pct
+    label: Gross margin %
+    type: ratio
+    type_params: {numerator: gross_margin, denominator: revenue}
+  - name: orders
+    label: Orders
+    type: simple
+    type_params: {measure: order_count}
+  - name: average_order_value
+    label: Average order value
+    type: ratio
+    type_params: {numerator: revenue, denominator: orders}
+  - name: refunds
+    label: Refunds
+    type: simple
+    type_params: {measure: refunds}
+  - name: ordering_customers
+    label: Ordering customers
+    type: simple
+    type_params: {measure: ordering_customers}
+  - name: new_customers
+    label: New sign-ups
+    type: simple
+    type_params: {measure: customers}
+  - name: cumulative_revenue
+    label: Cumulative revenue
+    type: cumulative
+    type_params: {measure: net_revenue}

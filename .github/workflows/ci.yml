@@ -1,0 +1,102 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: dbt
+          POSTGRES_PASSWORD: dbt
+          POSTGRES_DB: sample_shop
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      PGHOST: localhost
+      PGUSER: dbt
+      PGPASSWORD: dbt
+      PGDATABASE: sample_shop
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r backend/requirements-dev.txt dbt-postgres
+      - run: pytest
+        working-directory: backend
+        env:
+          TEST_APP_DATABASE_URL: postgresql://dbt:dbt@localhost:5432/studio_test
+
+  frontend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: npm ci
+        working-directory: frontend
+      - run: npm run build
+        working-directory: frontend
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t eltmo:ci .
+      - name: Start the image and check it answers
+        run: |
+          docker run -d --name eltmo -p 8000:8000 -e ELTMO_ADMIN_USER=admin \
+            -e ELTMO_ADMIN_PASSWORD=ci-password-123 -e ELTMO_SECRET_KEY=ci eltmo:ci
+          for i in $(seq 1 30); do curl -sf localhost:8000/api/health && break; sleep 2; done
+          curl -sf localhost:8000/api/health | grep '"auth":true'
+          docker exec eltmo dbt --version
+          docker exec eltmo git --version
+          curl -sf -c jar -H 'X-Requested-With: eltmo' -H 'Content-Type: application/json' \
+            -d '{"username":"admin","password":"ci-password-123"}' localhost:8000/api/auth/login
+          curl -sf -b jar localhost:8000/api/projects
+          curl -sf localhost:8000/ | grep -q '<div id="root">'
+      - if: failure()
+        run: docker logs eltmo
+
+  helm:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: azure/setup-helm@v4
+      - name: Lint and render the chart
+        run: |
+          helm lint deploy/helm/eltmo
+          helm lint deploy/helm/eltmo -f deploy/helm/ci/full-values.yaml
+          helm template eltmo deploy/helm/eltmo > /tmp/default.yaml
+          helm template eltmo deploy/helm/eltmo -n eltmo -f deploy/helm/ci/full-values.yaml > /tmp/full.yaml
+      - name: Validate the manifests
+        run: |
+          curl -sSL https://github.com/yannh/kubeconform/releases/download/v0.6.7/kubeconform-linux-amd64.tar.gz | tar xz
+          ./kubeconform -strict -summary -ignore-missing-schemas /tmp/default.yaml /tmp/full.yaml
+          python3 - <<'PY'
+          import json, yaml
+          docs = [d for d in yaml.safe_load_all(open("/tmp/full.yaml")) if d]
+          cms = [d for d in docs if d["kind"] == "ConfigMap" and d["metadata"]["name"].endswith("-job")]
+          assert len(cms) == 2, [d["metadata"]["name"] for d in cms]
+          job = json.loads(cms[0]["data"]["job-template.json"])
+          assert job["kind"] == "Job" and job["spec"]["template"]["spec"]["containers"][0]["resources"]
+          kinds = {d["kind"] for d in docs}
+          assert {"ScaledObject", "HorizontalPodAutoscaler", "Namespace", "PersistentVolume", "Role"} <= kinds, kinds
+          print(len(docs), "manifests OK")
+          PY

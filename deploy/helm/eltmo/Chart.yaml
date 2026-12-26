@@ -1,0 +1,10 @@
+apiVersion: v2
+name: eltmo
+description: "Eltmo on Kubernetes: load with dlt, transform with dbt Core - app replicas, runner pools per environment with queue-based autoscaling, and optional one pod per run."
+type: application
+version: 0.5.0
+appVersion: "0.5.0"
+keywords: [dbt, data, analytics-engineering, dlt]
+home: https://github.com/sraghuvaran/eltmo
+sources:
+  - https://github.com/sraghuvaran/eltmo

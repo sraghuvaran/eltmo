@@ -1,0 +1,13 @@
+kind: DataProduct
+name: sales
+title: Sales
+description: Every order with its revenue, costs and margin, by day, product and channel.
+audience: Finance, and anyone who reports on revenue
+questions:
+  - How much did we sell last month, and in which channel?
+  - What is our average order value?
+limits: Cancelled orders are included with their status. Leave them out when you count sales.
+domain: finance
+owner: finance-data@example.com
+status: active
+models: [fct_orders, dim_products, dim_customers]

@@ -1,0 +1,16 @@
+supplier_id,supplier_name,country,promised_lead_days,quality_score
+1,Ridge Outdoor,US,14,0.88
+2,Ridge Manufacturing,US,7,0.93
+3,Alpine Outdoor,US,10,0.88
+4,Alpine Manufacturing,US,10,0.95
+5,Granite Textiles,US,10,0.91
+6,Alpine Supply,US,21,0.9
+7,Trail Works,US,7,0.86
+8,Glacier Works,US,30,0.89
+9,Basin Manufacturing,US,7,0.99
+10,Ridge Manufacturing,CA,14,0.97
+11,Glacier Manufacturing,US,10,0.95
+12,Mesa Supply,US,14,0.99
+13,Ridge Textiles,US,14,0.91
+14,Summit Works,US,14,0.88
+15,Mesa Outdoor,US,30,0.94

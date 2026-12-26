@@ -1,0 +1,18 @@
+version: 2
+
+models:
+  - name: cx_customer_360
+    description: Everything about a customer in one row - tier, RFM scores, support history and first touch.
+    config: {meta: {pii: true, owner: growth@example.com, team: growth-marketing, domain: customer}}
+    columns:
+      - {name: customer_id, data_tests: [unique, not_null]}
+  - name: cx_rfm_segments
+    description: Recency/frequency/monetary segments (champions, loyal, at_risk...).
+  - name: cx_churn_risk
+    description: Churn risk per customer from recency and segment.
+  - name: cx_support_sla
+    description: Weekly support resolution time, SLA % and CSAT by topic.
+  - name: cx_csat_by_channel
+    description: Customer satisfaction by contact channel.
+  - name: cx_ltv_by_cohort
+    description: Average lifetime revenue by first-order cohort and acquisition channel.

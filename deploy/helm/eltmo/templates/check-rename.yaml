@@ -1,0 +1,10 @@
+{{- /* A release from before the rename must keep its names: with new ones it would start next to its old
+data with an empty database and a new secret key. */}}
+{{- if not .Values.legacyNames }}
+{{- range (lookup "apps/v1" "Deployment" .Release.Namespace "").items }}
+{{- $l := .metadata.labels | default dict }}
+{{- if and (eq (get $l "app.kubernetes.io/instance" | default "") $.Release.Name) (hasPrefix "datakiln-" (get $l "helm.sh/chart" | default "")) }}
+{{- fail (printf "Release %s was installed when the app was called DataKiln. Add legacyNames: true to your values to upgrade it with its data, volumes and secrets (docs/kubernetes.md, \"Upgrading from DataKiln\")." $.Release.Name) }}
+{{- end }}
+{{- end }}
+{{- end }}

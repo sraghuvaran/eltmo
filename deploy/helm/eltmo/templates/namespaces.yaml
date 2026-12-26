@@ -1,0 +1,16 @@
+{{- $made := dict }}
+{{- range .Values.runners.pools }}
+{{- $p := include "eltmo.pool" (dict "root" $ "pool" .) | fromYaml }}
+{{- if and $p.createNamespace (ne $p.namespace $.Release.Namespace) (not (hasKey $made $p.namespace)) }}
+{{- $_ := set $made $p.namespace true }}
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: {{ $p.namespace }}
+  labels:
+    {{- include "eltmo.labels" $ | nindent 4 }}
+  annotations:
+    helm.sh/resource-policy: keep
+{{- end }}
+{{- end }}

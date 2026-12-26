@@ -1,0 +1,121 @@
+product_id,product_name,category_id,supplier_id,list_price,unit_cost,launched_on,is_active
+1,Trail Navigation Lite,9,8,899.99,423.96,2023-06-11,True
+2,Trail Base Layer Pro,6,13,19.99,9.11,2024-04-02,True
+3,Glacier Water & Filtration Lite,10,11,899.99,449.83,2023-09-20,True
+4,Granite Backpack Classic,3,5,49.99,27.96,2023-10-21,True
+5,Trail Climbing Gear Lite,7,9,99.99,49.84,2024-11-14,True
+6,Summit Backpack Trek,3,7,499.99,261.56,2023-12-04,True
+7,Canyon Cookware Classic,8,14,249.99,151.54,2024-09-06,True
+8,Mesa Navigation X,9,2,79.99,36.03,2024-07-24,True
+9,Canyon Bike Part Classic,12,13,899.99,380.58,2024-09-15,True
+10,Granite Jacket Classic,5,4,499.99,208.34,2024-07-20,True
+11,Juniper Navigation X,9,8,19.99,7.69,2023-12-27,True
+12,Alpine Jacket Lite,5,15,49.99,25.8,2024-10-13,True
+13,Granite Cookware Lite,8,3,29.99,16.14,2023-06-19,True
+14,Cedar Navigation Lite,9,15,349.99,178.3,2024-06-10,True
+15,Mesa Climbing Gear X,7,8,499.99,297.95,2023-09-27,True
+16,Glacier Footwear Pro,4,10,29.99,15.38,2024-05-21,False
+17,Alpine Bike Part Lite,12,2,499.99,298.64,2024-01-29,True
+18,Mesa Footwear 2,4,4,79.99,40.75,2023-05-28,True
+19,Cedar Footwear Lite,4,2,179.99,72.58,2023-10-18,True
+20,Alpine Climbing Gear Trek,7,11,179.99,110.91,2024-09-23,True
+21,Ridge Bike Part Lite,12,4,99.99,42.56,2023-09-30,True
+22,Basin Backpack Lite,3,14,79.99,48.12,2023-10-06,True
+23,Alpine Navigation Trek,9,9,29.99,17.41,2024-09-28,True
+24,Cedar Footwear 2,4,8,39.99,17.25,2023-11-18,True
+25,Alpine Backpack 2,3,5,129.99,78.3,2023-09-24,True
+26,Granite Bike Part Trek,12,12,899.99,447.12,2024-06-21,True
+27,Granite Tent Pro,1,12,349.99,159.34,2024-11-11,True
+28,Summit Navigation Pro,9,9,249.99,99.8,2024-06-25,True
+29,Trail Sleeping Bag 2,2,2,499.99,302.99,2023-05-29,True
+30,Juniper Water & Filtration Pro,10,7,19.99,10.75,2023-06-03,True
+31,Mesa Jacket Trek,5,6,49.99,21.86,2023-11-23,True
+32,Basin Bike X,11,15,79.99,44.83,2024-10-19,False
+33,Ridge Water & Filtration Pro,10,9,349.99,150.9,2024-04-05,True
+34,Trail Base Layer X,6,5,29.99,12.53,2023-06-25,True
+35,Granite Water & Filtration Pro,10,11,499.99,288.05,2024-03-01,True
+36,Canyon Sleeping Bag Pro,2,15,39.99,16.22,2023-06-15,True
+37,Trail Jacket Trek,5,6,349.99,150.1,2024-04-06,True
+38,Ridge Jacket Trek,5,7,19.99,11.58,2024-11-17,False
+39,Canyon Backpack Lite,3,12,499.99,243.02,2023-10-22,True
+40,Summit Sleeping Bag Classic,2,1,29.99,17.4,2023-05-16,True
+41,Alpine Climbing Gear X,7,6,39.99,23.82,2024-11-22,True
+42,Trail Footwear Trek,4,2,499.99,232.44,2023-06-08,True
+43,Summit Climbing Gear Lite,7,14,349.99,146.65,2024-07-04,True
+44,Glacier Tent 2,1,13,39.99,21.63,2024-04-22,True
+45,Cedar Bike Part Pro,12,14,29.99,14.78,2024-06-11,True
+46,Canyon Cookware Lite,8,4,99.99,38.56,2024-06-18,True
+47,Canyon Jacket X,5,11,29.99,15.06,2023-07-02,True
+48,Canyon Tent Lite,1,10,29.99,18.32,2024-04-05,False
+49,Glacier Water & Filtration Trek,10,13,129.99,59.18,2023-07-28,True
+50,Canyon Water & Filtration Pro,10,12,49.99,24.23,2023-07-19,True
+51,Mesa Navigation Lite,9,6,499.99,241.75,2024-01-29,True
+52,Canyon Bike Classic,11,5,29.99,16.2,2024-02-02,True
+53,Summit Jacket Lite,5,7,249.99,134.89,2023-12-10,True
+54,Juniper Backpack X,3,7,349.99,179.02,2025-01-01,True
+55,Juniper Footwear Classic,4,11,129.99,59.45,2023-10-07,True
+56,Basin Footwear Trek,4,3,249.99,134.53,2024-03-17,True
+57,Glacier Bike Pro,11,14,349.99,212.96,2024-05-06,True
+58,Summit Footwear Pro,4,1,49.99,21.93,2023-09-03,True
+59,Cedar Sleeping Bag Trek,2,10,179.99,76.8,2023-12-05,True
+60,Mesa Footwear Trek,4,1,39.99,23.76,2024-09-14,True
+61,Granite Footwear 2,4,1,39.99,20.55,2024-08-30,True
+62,Granite Cookware Classic,8,10,499.99,228.07,2023-10-06,True
+63,Cedar Bike Part Classic,12,8,249.99,148.83,2023-09-03,True
+64,Canyon Footwear Classic,4,8,499.99,265.2,2024-03-26,True
+65,Trail Bike Part X,12,6,79.99,36.53,2023-06-28,True
+66,Cedar Backpack Trek,3,3,49.99,27.47,2024-10-28,True
+67,Basin Base Layer 2,6,1,249.99,107.41,2023-10-29,True
+68,Alpine Water & Filtration Classic,10,7,899.99,445.02,2024-01-07,True
+69,Granite Climbing Gear Trek,7,12,129.99,66.43,2024-05-21,True
+70,Basin Jacket Pro,5,7,129.99,59.88,2023-11-14,True
+71,Juniper Cookware Classic,8,1,39.99,23.9,2023-06-04,True
+72,Cedar Sleeping Bag Lite,2,14,499.99,245.4,2024-11-11,True
+73,Basin Base Layer X,6,6,49.99,28.13,2023-12-10,True
+74,Ridge Climbing Gear 2,7,1,79.99,44.78,2024-11-09,True
+75,Mesa Base Layer Pro,6,13,49.99,30.48,2024-11-21,True
+76,Alpine Footwear Classic,4,3,49.99,21.86,2023-09-05,True
+77,Basin Water & Filtration Trek,10,5,49.99,28.2,2024-07-14,True
+78,Ridge Bike Part Lite,12,5,899.99,365.35,2024-12-06,True
+79,Cedar Water & Filtration 2,10,12,499.99,213.8,2024-04-28,True
+80,Juniper Jacket Pro,5,13,499.99,308.06,2024-11-20,True
+81,Glacier Climbing Gear Pro,7,9,499.99,267.7,2024-12-20,True
+82,Cedar Cookware X,8,11,29.99,17.81,2023-09-19,True
+83,Granite Climbing Gear Trek,7,5,39.99,21.11,2023-06-30,True
+84,Juniper Cookware X,8,6,129.99,75.97,2024-10-05,True
+85,Basin Cookware Classic,8,10,49.99,27.01,2024-01-23,False
+86,Basin Base Layer Lite,6,6,39.99,22.85,2024-01-19,True
+87,Canyon Water & Filtration Classic,10,1,899.99,453.59,2024-06-20,True
+88,Basin Bike Part Classic,12,13,129.99,56.89,2023-09-02,True
+89,Alpine Cookware Pro,8,5,179.99,77.97,2024-04-27,True
+90,Basin Water & Filtration Classic,10,9,99.99,46.25,2023-06-18,True
+91,Canyon Bike Part X,12,5,179.99,78.35,2024-06-18,True
+92,Summit Bike Part Lite,12,4,249.99,139.31,2024-03-24,True
+93,Canyon Navigation Pro,9,14,349.99,149.3,2024-05-14,True
+94,Granite Jacket Lite,5,5,19.99,7.81,2024-11-07,True
+95,Mesa Bike Part 2,12,2,39.99,23.57,2023-05-25,True
+96,Glacier Cookware Lite,8,1,179.99,79.3,2023-08-31,True
+97,Basin Sleeping Bag Pro,2,10,129.99,69.03,2024-11-08,True
+98,Ridge Water & Filtration Lite,10,2,79.99,41.11,2023-11-02,True
+99,Granite Water & Filtration 2,10,8,49.99,29.9,2024-03-03,True
+100,Juniper Climbing Gear Classic,7,1,79.99,42.1,2024-09-22,True
+101,Trail Footwear X,4,11,499.99,199.74,2024-05-01,True
+102,Alpine Sleeping Bag 2,2,8,39.99,21.81,2023-09-08,True
+103,Canyon Footwear Trek,4,14,79.99,39.11,2024-05-07,True
+104,Mesa Bike Lite,11,7,349.99,142.64,2024-05-16,True
+105,Ridge Jacket Pro,5,3,39.99,22.8,2023-05-30,True
+106,Basin Cookware Trek,8,5,29.99,16.43,2024-03-29,True
+107,Ridge Cookware Classic,8,1,179.99,106.82,2024-02-06,True
+108,Trail Tent Trek,1,14,29.99,17.59,2024-12-11,True
+109,Juniper Bike Pro,11,13,79.99,44.91,2023-09-08,True
+110,Summit Cookware Classic,8,7,79.99,42.58,2023-08-17,True
+111,Cedar Cookware X,8,6,99.99,54.08,2024-07-21,True
+112,Canyon Bike Part Trek,12,7,179.99,103.54,2023-06-18,False
+113,Canyon Sleeping Bag X,2,2,99.99,61.28,2023-11-15,True
+114,Granite Tent 2,1,7,499.99,196.5,2023-07-21,True
+115,Basin Cookware Pro,8,4,499.99,222.04,2024-08-20,True
+116,Basin Cookware Pro,8,1,899.99,552.19,2024-05-01,True
+117,Alpine Jacket Classic,5,7,249.99,100.59,2024-09-07,True
+118,Summit Sleeping Bag 2,2,15,499.99,275.99,2023-07-30,True
+119,Basin Climbing Gear Lite,7,8,179.99,92.21,2023-12-06,True
+120,Summit Water & Filtration Pro,10,5,249.99,141.35,2023-11-04,True

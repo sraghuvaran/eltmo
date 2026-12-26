@@ -1,0 +1,69 @@
+name: retail_demo
+version: "1.0.0"
+config-version: 2
+profile: retail_demo
+
+model-paths: ["models"]
+seed-paths: ["seeds"]
+test-paths: ["tests"]
+macro-paths: ["macros"]
+analysis-paths: ["analyses"]
+target-path: "target"
+clean-targets: ["target", "dbt_packages"]
+
+vars:
+  # Set to true to simulate bad upstream data (duplicate and negative payments, late shipments).
+  # Used by scripts/simulate_history.sh to give the observability pages something to show.
+  demo_inject_issues: false
+
+seeds:
+  retail_demo:
+    +schema: raw
+    raw_orders:
+      +column_types: {store_id: integer, promotion_id: integer}
+    raw_web_sessions:
+      +column_types: {customer_id: integer, order_id: integer}
+    raw_customer_addresses:
+      +column_types: {postal_code: varchar(10)}
+    raw_employees:
+      +column_types: {left_on: date}
+    raw_shipments:
+      +column_types: {delivered_at: timestamp}
+    raw_support_tickets:
+      +column_types: {resolved_at: timestamp, csat_score: integer}
+    raw_purchase_orders:
+      +column_types: {received_on: date}
+
+models:
+  retail_demo:
+    staging:
+      +materialized: view
+      +tags: ["staging"]
+    intermediate:
+      +materialized: view
+      +tags: ["intermediate"]
+      +access: protected
+    marts:
+      +materialized: table
+      +access: public
+      core:
+        +group: data_platform
+        +tags: ["core", "daily"]
+      finance:
+        +group: finance
+        +tags: ["finance", "daily"]
+      marketing:
+        +group: marketing
+        +tags: ["marketing", "daily"]
+      product:
+        +group: product
+        +tags: ["product", "weekly"]
+      operations:
+        +group: operations
+        +tags: ["operations", "daily"]
+      customer:
+        +group: customer_experience
+        +tags: ["customer", "daily"]
+      executive:
+        +group: executive
+        +tags: ["executive", "daily"]

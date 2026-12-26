@@ -1,0 +1,61 @@
+{{- $pre := include "eltmo.prefix" $ }}
+{{- if .Values.app.scheduler.dedicated }}
+{{- $fullname := include "eltmo.fullname" . }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $fullname }}-scheduler
+  labels:
+    {{- include "eltmo.labels" . | nindent 4 }}
+    app.kubernetes.io/component: scheduler
+spec:
+  replicas: {{ .Values.app.scheduler.replicas }}
+  strategy:
+    type: RollingUpdate
+    rollingUpdate: { maxSurge: 1, maxUnavailable: 1 }
+  selector:
+    matchLabels:
+      {{- include "eltmo.selectorLabels" . | nindent 6 }}
+      app.kubernetes.io/component: scheduler
+  template:
+    metadata:
+      labels:
+        {{- include "eltmo.selectorLabels" . | nindent 8 }}
+        app.kubernetes.io/component: scheduler
+      annotations:
+        checksum/config: {{ include (print $.Template.BasePath "/configmap.yaml") . | sha256sum }}
+    spec:
+      serviceAccountName: {{ include "eltmo.serviceAccountName" . }}
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets: {{- toYaml . | nindent 8 }}
+      {{- end }}
+      securityContext: {{- toYaml .Values.podSecurityContext | nindent 8 }}
+      terminationGracePeriodSeconds: 60
+      containers:
+        - name: scheduler
+          image: {{ include "eltmo.image" . }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          securityContext: {{- toYaml .Values.securityContext | nindent 12 }}
+          args: ["python", "-m", "app.worker", "--scheduler-only"]
+          envFrom:
+            {{- include "eltmo.envFrom" (dict "root" .) | nindent 12 }}
+          env:
+            - name: {{ include "eltmo.prefix" $ }}INSTANCE_NAME
+              valueFrom: { fieldRef: { fieldPath: metadata.name } }
+            {{- $extra := dict (print $pre "EMBEDDED_RUNNER") (ternary "on" "off" .Values.app.embeddedRunner) (print $pre "RUNNER_POOLS") .Values.app.runnerPools (print $pre "MAX_CONCURRENT_RUNS") .Values.app.maxConcurrentRuns }}
+            {{- include "eltmo.env" (dict "root" . "extra" $extra) | nindent 12 }}
+          resources: {{- toYaml .Values.app.scheduler.resources | nindent 12 }}
+          volumeMounts:
+            - { name: data, mountPath: /data }
+            - { name: tmp, mountPath: /tmp }
+      volumes:
+        - name: data
+          {{- if .Values.persistence.enabled }}
+          persistentVolumeClaim:
+            claimName: {{ include "eltmo.claimName" (dict "root" . "namespace" .Release.Namespace "claim" "") }}
+          {{- else }}
+          emptyDir: {}
+          {{- end }}
+        - name: tmp
+          emptyDir: {}
+{{- end }}

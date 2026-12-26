@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Report a vulnerability
+    url: https://github.com/sraghuvaran/eltmo/security/advisories/new
+    about: Security problems, in private. Please don't open a public issue.
+  - name: Documentation
+    url: https://github.com/sraghuvaran/eltmo/blob/main/docs/index.md
+    about: Installing, using and running Eltmo.

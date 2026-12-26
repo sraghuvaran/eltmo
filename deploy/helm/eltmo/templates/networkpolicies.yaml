@@ -1,0 +1,31 @@
+{{- /* Per-pool NetworkPolicy: a runner (and the run pods it starts) takes no inbound traffic and may
+reach only DNS, HTTPS (git, package index, cloud APIs) and what you list under networkPolicy.egress:
+the app database and this environment's warehouse. Needs a CNI that enforces policies. */}}
+{{- $fullname := include "eltmo.fullname" . }}
+{{- range .Values.runners.pools }}
+{{- $p := include "eltmo.pool" (dict "root" $ "pool" .) | fromYaml }}
+{{- if $p.networkPolicy.enabled }}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ printf "%s-runner-%s" $fullname $p.name | trunc 63 | trimSuffix "-" }}
+  namespace: {{ $p.namespace }}
+  labels: {{- include "eltmo.labels" $ | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      {{- include "eltmo.selectorLabels" $ | nindent 6 }}
+    matchExpressions:
+      - { key: app.kubernetes.io/component, operator: In, values: [runner, run] }
+  policyTypes: [Ingress, Egress]
+  ingress: []
+  egress:
+    - to: [{ namespaceSelector: {} }]
+      ports: [{ port: 53, protocol: UDP }, { port: 53, protocol: TCP }]
+    - ports: [{ port: 443, protocol: TCP }]
+    {{- with $p.networkPolicy.egress }}
+    {{- toYaml . | nindent 4 }}
+    {{- end }}
+{{- end }}
+{{- end }}

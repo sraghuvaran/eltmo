@@ -1,0 +1,6 @@
+{{- /* Any extra Kubernetes objects (a graph database, a cache, ...) shipped with the release.
+       Each entry is a YAML string or a map; strings may use Helm templates. */}}
+{{- range .Values.extraObjects }}
+---
+{{ if typeIs "string" . }}{{ tpl . $ }}{{ else }}{{ toYaml . }}{{ end }}
+{{- end }}

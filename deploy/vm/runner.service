@@ -1,0 +1,23 @@
+# No-Docker runner: /etc/systemd/system/eltmo-runner.service. See docs/install.md, section 17.
+# Assumes: Eltmo checked out in /opt/eltmo, a virtualenv in /opt/eltmo/.venv with
+# backend/requirements.txt, dbt-core and your adapter installed, the NFS folder at /srv/eltmo-data,
+# and /etc/eltmo/runner.env as in runner.env.example (with ELTMO_DATA_DIR=/srv/eltmo-data).
+[Unit]
+Description=Eltmo runner
+After=network-online.target remote-fs.target
+Wants=network-online.target
+RequiresMountsFor=/srv/eltmo-data
+
+[Service]
+User=eltmo
+WorkingDirectory=/opt/eltmo/backend
+EnvironmentFile=/etc/eltmo/runner.env
+ExecStart=/opt/eltmo/.venv/bin/python -m app.worker
+# SIGTERM: stop taking runs and let the current ones finish
+KillSignal=SIGTERM
+TimeoutStopSec=3700
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

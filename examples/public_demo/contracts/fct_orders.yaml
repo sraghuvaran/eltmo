@@ -1,0 +1,59 @@
+apiVersion: v3.0.2
+kind: DataContract
+id: urn:eltmo:retail_demo:fct_orders
+name: fct_orders
+version: 1.0.0
+status: active
+description:
+  purpose: One row per order with revenue, margin and refunds, for finance reports and forecasts.
+  usage: Count sales with the orders where is_revenue_order is true.
+team:
+- username: finance-data@example.com
+  role: owner
+support:
+- channel: finance-data@example.com
+  tool: email
+schema:
+- name: fct_orders
+  physicalName: fct_orders
+  physicalType: table
+  properties:
+  - name: order_id
+    logicalType: integer
+    physicalType: INTEGER
+    description: Primary key.
+    required: true
+    unique: true
+  - name: customer_id
+    logicalType: integer
+    physicalType: INTEGER
+  - name: order_date
+    logicalType: date
+    physicalType: DATE
+  - name: order_status
+    logicalType: string
+    physicalType: VARCHAR
+  - name: sales_channel
+    logicalType: string
+    physicalType: VARCHAR
+  - name: net_revenue
+    logicalType: number
+    physicalType: DECIMAL(18,2)
+    description: Item revenue after discounts, before tax and shipping.
+  - name: order_total
+    logicalType: number
+    physicalType: DECIMAL(18,2)
+    description: What the customer paid, including tax and shipping.
+  - name: is_revenue_order
+    logicalType: boolean
+    physicalType: BOOLEAN
+servers:
+- server: Production
+  type: duckdb
+  database: retail_demo_prod
+  schema: main
+customProperties:
+- property: eltmo.direction
+  value: outbound
+- property: eltmo.target
+  value: model.retail_demo.fct_orders

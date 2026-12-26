@@ -1,0 +1,21 @@
+version: 2
+
+models:
+  - name: ops_inventory_health
+    description: Current on-hand units per product and how many stores are below reorder point.
+  - name: ops_stockout_risk
+    description: Days of cover per product from recent demand, bucketed into risk levels.
+    columns:
+      - name: stockout_risk
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [high, medium, low]
+  - name: ops_shipping_sla
+    description: Weekly handling time, transit time and on-time % by carrier.
+  - name: ops_supplier_scorecard
+    description: Supplier lead time, on-time delivery and spend.
+  - name: ops_store_staffing
+    description: Orders per active employee per store over the last 90 days.
+  - name: ops_fulfillment_daily
+    description: Daily online orders, cancellations and shipping speed.

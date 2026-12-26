@@ -1,0 +1,16 @@
+**/node_modules
+**/dist
+**/__pycache__
+**/.pytest_cache
+**/*.duckdb
+**/*.duckdb.wal
+**/target
+**/target_pg
+**/logs
+**/dbt_packages
+.git
+.github
+.venv
+venv
+.updater
+demo-snapshot/

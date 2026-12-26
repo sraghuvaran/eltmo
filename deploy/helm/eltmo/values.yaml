@@ -1,0 +1,246 @@
+# Eltmo Helm chart. See docs/kubernetes.md for a walkthrough.
+# The chart runs the same Docker image as docker-compose.yml (build it from the repo's Dockerfile
+# and push it to a registry your cluster can pull from).
+
+image:
+  repository: eltmo
+  tag: ""                  # defaults to the chart's appVersion
+  pullPolicy: IfNotPresent
+imagePullSecrets: []
+
+nameOverride: ""
+fullnameOverride: ""
+# Set to true to upgrade a release installed when the app was called DataKiln. It keeps that release's
+# resource names, volumes, labels and Secret keys (DATAKILN_...). Leave it false for a new install.
+legacyNames: false
+
+# ---- settings shared by the app and every runner ---------------------------------------------
+# The URL people open (sign-in redirects, links in alerts)
+publicUrl: http://localhost:8000
+# Require sign-in (on) or single-user local mode (none)
+auth: "on"
+admin:
+  username: admin
+  password: ""             # generated when empty; read it with the command in NOTES
+
+# Secrets: ELTMO_SECRET_KEY encrypts the secrets store, ELTMO_DATABASE_URL is the app DB.
+# Leave existingSecret empty and the chart creates a Secret (generating the key and passwords
+# once, then keeping them across upgrades). Or create your own Secret, in every namespace that
+# runs Eltmo pods, with the keys ELTMO_SECRET_KEY, ELTMO_DATABASE_URL and optionally
+# ELTMO_ADMIN_PASSWORD and ELTMO_METRICS_TOKEN (for example from External Secrets).
+existingSecret: ""
+secretKey: ""              # generated when empty; back it up with the database
+metricsToken: ""           # generated when empty; bearer token for /api/metrics
+
+# Plain settings for every Eltmo pod (put in a ConfigMap), e.g.
+#   ELTMO_GITHUB_CLIENT_ID: abc
+#   ELTMO_OIDC_ISSUER: https://accounts.google.com
+#   VAULT_ADDR: https://vault.internal:8200
+env: {}
+# Extra env entries and envFrom sources for every Eltmo pod, for secrets such as VAULT_TOKEN,
+# ELTMO_GITHUB_CLIENT_SECRET or ELTMO_OIDC_CLIENT_SECRET kept in your own Secret.
+# The ${vault:...}, ${aws-sm:...} and ${azure-kv:...} references of docs/secrets.md work as
+# usual: give the pods the VAULT_* settings or a cloud identity (serviceAccount annotations).
+extraEnv: []
+extraEnvFrom: []
+#  - secretRef:
+#      name: eltmo-sso
+
+# ---- the app database -------------------------------------------------------------------------
+database:
+  # External PostgreSQL (recommended for production: RDS, Cloud SQL, Azure Database...).
+  # Used when postgresql.enabled is false and existingSecret is empty.
+  url: ""                  # postgresql://user:pass@host:5432/eltmo?sslmode=require
+
+# A single PostgreSQL pod for trying Eltmo out. Use a managed database for production.
+postgresql:
+  enabled: true
+  image: postgres:16
+  username: studio
+  database: studio
+  password: ""             # generated when empty
+  persistence:
+    size: 10Gi
+    storageClass: ""
+  resources: {}
+
+# ---- the shared data folder (/data) -----------------------------------------------------------
+# Checkouts, workspaces and profiles. App replicas and runners share it, so it must be
+# ReadWriteMany (EFS, Filestore, Azure Files, NFS...) once there is more than one pod.
+persistence:
+  enabled: true
+  existingClaim: ""
+  storageClass: ""
+  accessModes: [ReadWriteMany]
+  size: 20Gi
+  # A PersistentVolumeClaim belongs to one namespace. To mount the same share in runner pools
+  # that live in other namespaces, give an NFS export here: the chart then creates a
+  # PersistentVolume and claim for each namespace, all on this export.
+  nfs:
+    server: ""
+    path: ""
+
+# ---- the web app ------------------------------------------------------------------------------
+app:
+  replicas: 2              # replicas elect a leader for the scheduler, backups and clean-up
+  # Run the job scheduler in its own pods instead of inside the web replicas. Two replicas give a
+  # standby: they compete for the same lease, so a job is never scheduled twice.
+  scheduler:
+    dedicated: false
+    replicas: 2
+    resources:
+      requests: { cpu: 250m, memory: 512Mi }
+      limits: { memory: 2Gi }
+  # Each replica runs dbt for the pools below in its own process. Set false to send every run
+  # to runner pools (e.g. a "default" pool with executor: kubernetes, for one pod per run).
+  embeddedRunner: true
+  runnerPools: default
+  maxConcurrentRuns: 4
+  resources:
+    requests: { cpu: 500m, memory: 1Gi }
+    limits: { memory: 4Gi }
+  strategy:
+    type: RollingUpdate
+    rollingUpdate: { maxSurge: 1, maxUnavailable: 0 }
+  terminationGracePeriodSeconds: 60
+  podDisruptionBudget:
+    enabled: true
+    minAvailable: 1
+  autoscaling:             # CPU-based autoscaling of the web app
+    enabled: false
+    minReplicas: 2
+    maxReplicas: 6
+    targetCPUUtilizationPercentage: 70
+  # Single-VM installs only: the folder of the updater service on that VM, for the Upgrade button.
+  # Set by deploy/single-vm/install.sh; leave empty on a cluster of several nodes.
+  updaterHostPath: ""
+  podAnnotations: {}
+  podLabels: {}
+  nodeSelector: {}
+  tolerations: []
+  affinity: {}
+  topologySpreadConstraints: []
+
+serviceAccount:
+  create: true
+  name: ""
+  annotations: {}          # e.g. eks.amazonaws.com/role-arn or iam.gke.io/gcp-service-account
+
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 10001
+  runAsGroup: 10001
+  fsGroup: 10001
+  seccompProfile: { type: RuntimeDefault }
+securityContext:
+  allowPrivilegeEscalation: false
+  capabilities: { drop: [ALL] }
+
+service:
+  type: ClusterIP
+  port: 80
+  annotations: {}
+
+ingress:
+  enabled: false
+  className: ""
+  annotations: {}
+  hosts:
+    - host: eltmo.example.com
+      paths: [{ path: /, pathType: Prefix }]
+  tls: []
+
+# ---- runner pools -----------------------------------------------------------------------------
+# A runner pool is a Deployment of `python -m app.worker --pools <pools>`. Point an environment
+# at a pool in the app (Environments > Edit > Runner pool) and its runs go to these pods.
+runners:
+  # Settings every pool starts from; a pool overrides any of them.
+  defaults:
+    replicas: 1
+    capacity: 4            # runs at once per runner pod (pods at once with executor: kubernetes)
+    # local: dbt runs inside the runner pod. kubernetes: each run gets its own pod (a Job) with
+    # the jobPod resources below, so one heavy run can't starve the others.
+    executor: local
+    drainSeconds: 3600     # on scale-down or upgrade, wait this long for the pod's runs to finish
+    namespace: ""          # empty: the release namespace
+    createNamespace: false
+    resources:
+      requests: { cpu: 500m, memory: 1Gi }
+      limits: { memory: 4Gi }
+    autoscaling:
+      enabled: false
+      # keda: scale on the pool's run queue (needs KEDA, https://keda.sh) - queued and running
+      #       runs divided by capacity, down to minReplicas (0 = no runner pods while idle).
+      # hpa:  scale on CPU with a plain HorizontalPodAutoscaler.
+      type: keda
+      minReplicas: 1
+      maxReplicas: 5
+      pollingInterval: 15
+      cooldownPeriod: 300
+      targetCPUUtilizationPercentage: 70
+    # The pod each run gets with executor: kubernetes.
+    jobPod:
+      resources:
+        requests: { cpu: "1", memory: 2Gi }
+        limits: { cpu: "2", memory: 4Gi }
+      activeDeadlineSeconds: 21600   # a run is stopped after 6 hours
+      ttlSecondsAfterFinished: 3600
+      nodeSelector: {}
+      tolerations: []
+      affinity: {}
+      podAnnotations: {}
+    serviceAccount:
+      annotations: {}      # cloud identity for this pool's warehouse, e.g. a prod-only IAM role
+    persistence:
+      existingClaim: ""    # a claim on the shared data folder in this pool's namespace
+    # Isolation: with existingSecret set, the pool's pods never get ELTMO_SECRET_KEY, and the
+    # chart doesn't create the master-key Secret in a namespace that holds only isolated pools.
+    # Create that Secret yourself in the pool's namespace with ELTMO_DATABASE_URL and one
+    # ELTMO_POOL_KEY_<POOL> per pool (POOL upper-case, '-' as '_'); get a key on a web pod with
+    #   python -m app.worker pool-key <pool>
+    isolation:
+      existingSecret: ""
+    # Only the pod's own namespace and the DB/warehouse/git/DNS may be reached (a NetworkPolicy).
+    networkPolicy:
+      enabled: false
+      # Extra egress rules, e.g. the prod warehouse: [{to: [{ipBlock: {cidr: 10.20.0.0/16}}], ports: [{port: 5432}]}]
+      egress: []
+    env: {}
+    extraEnv: []
+    extraEnvFrom: []
+    podAnnotations: {}
+    nodeSelector: {}
+    tolerations: []
+    affinity: {}
+  pools: []
+  # Examples:
+  # - name: prod
+  #   pools: [prod]
+  #   namespace: eltmo-prod       # a locked-down namespace next to the prod warehouse
+  #   createNamespace: true
+  #   executor: kubernetes
+  #   autoscaling: { enabled: true, minReplicas: 1, maxReplicas: 3 }
+  #   jobPod:
+  #     resources: { requests: { cpu: "2", memory: 4Gi }, limits: { cpu: "4", memory: 8Gi } }
+  # - name: stage
+  #   pools: [stage]
+  #   autoscaling: { enabled: true, minReplicas: 0, maxReplicas: 4 }
+  #
+  # One runner pool per environment, prod on its own node pool and namespace with no master key:
+  #   app:   { embeddedRunner: false }       # the web app runs nothing itself
+  #   env:   { ELTMO_ENFORCE_ENV_POOLS: "on", ELTMO_DEFAULT_POOL: dev }
+  #   pools:
+  #     - { name: dev,   pools: [dev] }
+  #     - { name: stage, pools: [stage], namespace: eltmo-stage, createNamespace: true,
+  #         nodeSelector: { pool: stage }, isolation: { existingSecret: eltmo-stage-keys } }
+  #     - { name: prod,  pools: [prod], namespace: eltmo-prod, createNamespace: true,
+  #         nodeSelector: { pool: prod }, tolerations: [{ key: pool, value: prod, effect: NoSchedule }],
+  #         isolation: { existingSecret: eltmo-prod-keys },
+  #         serviceAccount: { annotations: { eks.amazonaws.com/role-arn: arn:aws:iam::1:role/dk-prod } },
+  #         networkPolicy: { enabled: true, egress: [ { to: [ { ipBlock: { cidr: 10.20.0.0/16 } } ], ports: [ { port: 5432 } ] } ] } }
+
+# ---- extra objects ----------------------------------------------------------------------------
+# Extra Kubernetes manifests installed and upgraded with this release (a graph database, a cache,
+# a message queue...). Each entry is a map or a templated YAML string. The single-VM install
+# feeds this from deploy/single-vm/addons/.
+extraObjects: []

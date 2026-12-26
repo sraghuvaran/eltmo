@@ -1,0 +1,17 @@
+version: 2
+
+groups:
+  - name: data_platform
+    owner: {name: Data Platform, email: data-platform@example.com}
+  - name: finance
+    owner: {name: Finance Analytics, email: finance-analytics@example.com}
+  - name: marketing
+    owner: {name: Growth Marketing, email: growth@example.com}
+  - name: product
+    owner: {name: Merchandising, email: merch@example.com}
+  - name: operations
+    owner: {name: Supply Chain, email: supply-chain@example.com}
+  - name: customer_experience
+    owner: {name: Customer Experience, email: cx@example.com}
+  - name: executive
+    owner: {name: Strategy & Ops, email: strategy@example.com}

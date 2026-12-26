@@ -1,0 +1,15 @@
+version: 2
+
+models:
+  - name: prd_top_products
+    description: Products ranked by lifetime net revenue.
+    columns:
+      - {name: product_id, data_tests: [unique, not_null]}
+  - name: prd_category_trends
+    description: Monthly units and revenue by category.
+  - name: prd_return_rates
+    description: Return rate per product.
+  - name: prd_review_scores
+    description: Average rating and share of positive reviews by category.
+  - name: prd_basket_pairs
+    description: Products often bought together.

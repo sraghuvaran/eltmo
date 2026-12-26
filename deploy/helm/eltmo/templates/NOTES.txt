@@ -1,0 +1,28 @@
+Eltmo is starting.
+
+{{- if .Values.ingress.enabled }}
+Open: {{ .Values.publicUrl }}
+{{- else }}
+Try it locally:
+  kubectl -n {{ .Release.Namespace }} port-forward svc/{{ include "eltmo.fullname" . }} 8000:{{ .Values.service.port }}
+  open http://localhost:8000
+{{- end }}
+
+Sign in as {{ .Values.admin.username }}.{{ if not .Values.existingSecret }} The password:
+  kubectl -n {{ .Release.Namespace }} get secret {{ include "eltmo.secretName" . }} -o jsonpath='{.data.{{ include "eltmo.prefix" $ }}ADMIN_PASSWORD}' | base64 -d; echo
+{{- end }}
+
+Back up {{ include "eltmo.prefix" $ }}SECRET_KEY (in secret {{ include "eltmo.secretName" . }}) together with the app database:
+without it the secrets store can't be read.
+{{- range .Values.runners.pools }}
+{{- $p := include "eltmo.pool" (dict "root" $ "pool" .) | fromYaml }}
+
+Runner pool {{ $p.name }} (serves {{ join ", " $p.pools }}) in namespace {{ $p.namespace }}, executor {{ $p.executor }}
+{{- if and $p.autoscaling.enabled (eq $p.autoscaling.type "keda") }}, autoscaled by KEDA on its run queue{{ end }}.
+  Point an environment at it: Environments > Edit > Runner pool = {{ first $p.pools }}
+{{- end }}
+{{- if .Values.postgresql.enabled }}
+
+The bundled PostgreSQL is for trying Eltmo out. For production set postgresql.enabled=false
+and database.url to a managed PostgreSQL.
+{{- end }}

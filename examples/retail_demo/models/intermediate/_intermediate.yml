@@ -1,0 +1,37 @@
+version: 2
+
+models:
+  - name: int_orders__enriched
+    description: Orders joined with item totals, payments and refunds. The base for every order fact.
+    config: {group: data_platform}
+    columns:
+      - {name: order_id, data_tests: [unique, not_null]}
+  - name: int_order_items__priced
+    description: Line items with gross, net, cost and margin.
+    config: {group: data_platform}
+  - name: int_customers__current_address
+    description: Latest known address per customer. Private to the data platform group (contains PII).
+    config: {access: private, group: data_platform, meta: {pii: true}}
+  - name: int_customers__order_history
+    description: Per-customer order counts, first/last order and lifetime revenue.
+    columns:
+      - {name: customer_id, data_tests: [unique, not_null]}
+  - name: int_customers__rfm
+    description: Recency, frequency and monetary scores (1-5) for customers with revenue orders.
+  - name: int_calendar
+    description: Date spine with week, month, quarter and holiday flags.
+  - name: int_orders__shipping
+    description: Shipments with hours to ship, days in transit and on-time flag (2 days express, 5 standard).
+
+unit_tests:
+  - name: test_order_items_agg_sums_lines
+    description: Line and unit counts are summed per order.
+    model: int_orders__items_agg
+    given:
+      - input: ref('int_order_items__priced')
+        rows:
+          - {order_item_id: 1, order_id: 10, product_id: 1, quantity: 2, unit_price: 5, discount_amount: 1, gross_amount: 10, net_amount: 9, cost_amount: 4, margin_amount: 5}
+          - {order_item_id: 2, order_id: 10, product_id: 2, quantity: 1, unit_price: 20, discount_amount: 0, gross_amount: 20, net_amount: 20, cost_amount: 12, margin_amount: 8}
+    expect:
+      rows:
+        - {order_id: 10, line_count: 2, unit_count: 3}

@@ -1,0 +1,19 @@
+# Runner VM: one per environment pool (dev, stage, prod); run more VMs of the same pool for capacity.
+# The same image as the control plane, in worker mode. See docs/install.md, section 17.
+#
+#   cp runner.env.example /etc/eltmo/runner.env && chmod 600 /etc/eltmo/runner.env   # then edit it
+#   docker compose -f runner.compose.yml up -d
+#
+# Needs: the image (ELTMO_IMAGE, default eltmo:latest) and the shared folder mounted at
+# /srv/eltmo-data (NFS).
+services:
+  runner:
+    image: ${ELTMO_IMAGE:-eltmo:latest}
+    restart: unless-stopped
+    # Pools and name come from the env file (ELTMO_RUNNER_POOLS, ELTMO_RUNNER_NAME).
+    command: ["python", "-m", "app.worker"]
+    env_file: /etc/eltmo/runner.env
+    volumes:
+      - /srv/eltmo-data:/data
+    stop_grace_period: 1h   # a stopping runner finishes its runs first (ELTMO_DRAIN_SECONDS, default 3600)
+    healthcheck: { disable: true }   # a worker serves no HTTP; Admin > Runners shows its heartbeat

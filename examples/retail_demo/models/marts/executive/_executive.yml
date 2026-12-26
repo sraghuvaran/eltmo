@@ -1,0 +1,48 @@
+version: 2
+
+models:
+  - name: exec_kpi_daily
+    description: Daily revenue, margin, sessions, conversion and ad spend.
+    columns:
+      - {name: date_day, data_tests: [unique, not_null]}
+  - name: exec_kpi_monthly
+    description: Monthly roll-up of exec_kpi_daily.
+  - name: exec_scorecard
+    description: Year-to-date KPIs against the same period last year.
+
+exposures:
+  - name: executive_dashboard
+    label: Executive KPI dashboard
+    type: dashboard
+    maturity: high
+    url: https://bi.example.com/dashboards/executive
+    description: Weekly leadership review of revenue, margin and growth.
+    depends_on: [ref('exec_kpi_daily'), ref('exec_kpi_monthly'), ref('exec_scorecard')]
+    owner: {name: Strategy & Ops, email: strategy@example.com}
+  - name: finance_board_pack
+    label: Monthly finance board pack
+    type: analysis
+    maturity: high
+    description: Month-end revenue, margin and refunds for the board.
+    depends_on: [ref('fin_monthly_revenue'), ref('fin_margin_by_category'), ref('fin_refunds_monthly')]
+    owner: {name: Finance Analytics, email: finance-analytics@example.com}
+  - name: marketing_performance
+    label: Marketing performance dashboard
+    type: dashboard
+    maturity: medium
+    url: https://bi.example.com/dashboards/marketing
+    depends_on: [ref('mkt_channel_roas'), ref('mkt_campaign_performance'), ref('mkt_customer_acquisition'), ref('mkt_funnel_daily')]
+    owner: {name: Growth Marketing, email: growth@example.com}
+  - name: replenishment_app
+    label: Store replenishment app
+    type: application
+    maturity: medium
+    description: Internal tool that suggests purchase orders.
+    depends_on: [ref('ops_stockout_risk'), ref('ops_supplier_scorecard')]
+    owner: {name: Supply Chain, email: supply-chain@example.com}
+  - name: churn_model
+    label: Churn prediction model
+    type: ml
+    maturity: low
+    depends_on: [ref('cx_churn_risk'), ref('cx_customer_360')]
+    owner: {name: Customer Experience, email: cx@example.com}

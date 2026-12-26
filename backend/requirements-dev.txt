@@ -1,0 +1,12 @@
+-r requirements.txt
+pytest>=8.0
+httpx>=0.27
+dbt-core>=1.8
+dbt-duckdb>=1.8
+dbt-postgres>=1.8
+# warehouse drivers, so the BigQuery, Redshift, Snowflake and Databricks connection tests run
+google-cloud-bigquery>=3.0
+redshift_connector>=2.0
+snowflake-connector-python>=3.0
+databricks-sql-connector>=3.0
+databricks-sdk>=0.20

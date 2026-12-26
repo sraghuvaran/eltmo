@@ -1,0 +1,23 @@
+# Example add-on (not used by Eltmo today): shows the shape of an extra stateful service.
+# Uses Valkey (BSD-3-Clause, Redis-protocol compatible) rather than Redis 7.4+, which is RSALv2/SSPL. See docs/licensing.md.
+# Install with --addons redis; reach it in the cluster at redis:6379.
+apiVersion: v1
+kind: Service
+metadata: { name: redis, namespace: "{{ .Release.Namespace }}" }
+spec: { selector: { app: redis }, ports: [ { port: 6379 } ] }
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata: { name: redis, namespace: "{{ .Release.Namespace }}" }
+spec:
+  serviceName: redis
+  replicas: 1
+  selector: { matchLabels: { app: redis } }
+  template:
+    metadata: { labels: { app: redis } }
+    spec:
+      containers:
+        - { name: redis, image: "valkey/valkey:8", ports: [ { containerPort: 6379 } ], volumeMounts: [ { name: data, mountPath: /data } ] }
+  volumeClaimTemplates:
+    - metadata: { name: data }
+      spec: { accessModes: [ReadWriteOnce], resources: { requests: { storage: 1Gi } } }

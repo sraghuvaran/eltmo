@@ -1,0 +1,27 @@
+version: 2
+
+models:
+  - name: fin_daily_revenue
+    description: Net revenue, margin and refunds per day, including days with no orders.
+    columns:
+      - {name: date_day, data_tests: [unique, not_null]}
+  - name: fin_monthly_revenue
+    description: Monthly revenue and gross margin %. Source for the board pack.
+    columns:
+      - {name: month_start, data_tests: [unique, not_null]}
+  - name: fin_revenue_by_channel
+    description: Monthly revenue split by sales channel.
+  - name: fin_margin_by_category
+    description: Monthly gross margin by product category.
+  - name: fin_refunds_monthly
+    description: Returns and refund value per month.
+  - name: fin_payment_method_mix
+    description: Collected amount and failure rate per payment method.
+  - name: fin_tax_summary
+    description: Quarterly tax collected by region (online orders grouped as 'online').
+  - name: fin_revenue_by_store
+    description: Monthly store revenue and revenue per square foot.
+  - name: fin_payment_reconciliation
+    description: Orders where the amount paid differs from the order total by more than 5 cents. Should be close to empty.
+    config:
+      meta: {alert: finance-oncall}

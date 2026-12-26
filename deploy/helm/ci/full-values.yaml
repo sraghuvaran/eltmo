@@ -1,0 +1,33 @@
+# Every option at once, for CI: helm template + kubeconform
+image: { repository: ghcr.io/example/eltmo, tag: "1.0.0" }
+publicUrl: https://eltmo.example.com
+env: { VAULT_ADDR: "https://vault.internal:8200" }
+extraEnvFrom: [{ secretRef: { name: eltmo-sso } }]
+postgresql: { enabled: false }
+database: { url: "postgresql://studio:pw@db.internal:5432/studio?sslmode=require" }
+persistence: { nfs: { server: nfs.internal, path: /exports/eltmo } }
+app:
+  embeddedRunner: false
+  autoscaling: { enabled: true }
+ingress:
+  enabled: true
+  className: nginx
+  tls: [{ hosts: [eltmo.example.com], secretName: eltmo-tls }]
+runners:
+  pools:
+    - name: default
+      executor: kubernetes
+      autoscaling: { enabled: true, minReplicas: 0, maxReplicas: 4 }
+    - name: prod
+      pools: [prod]
+      namespace: eltmo-prod
+      createNamespace: true
+      executor: kubernetes
+      autoscaling: { enabled: true, minReplicas: 1, maxReplicas: 3 }
+      serviceAccount: { annotations: { eks.amazonaws.com/role-arn: "arn:aws:iam::123456789012:role/eltmo-prod" } }
+      jobPod:
+        resources: { requests: { cpu: "2", memory: 4Gi }, limits: { cpu: "4", memory: 8Gi } }
+        tolerations: [{ key: dedicated, value: dbt, effect: NoSchedule }]
+    - name: stage
+      pools: [stage, qa]
+      autoscaling: { enabled: true, type: hpa, maxReplicas: 2 }

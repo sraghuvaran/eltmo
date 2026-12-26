@@ -1,0 +1,118 @@
+{{- $pre := include "eltmo.prefix" $ }}
+{{- $fullname := include "eltmo.fullname" . }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $fullname }}
+  labels:
+    {{- include "eltmo.labels" . | nindent 4 }}
+    app.kubernetes.io/component: app
+spec:
+  {{- if not .Values.app.autoscaling.enabled }}
+  replicas: {{ .Values.app.replicas }}
+  {{- end }}
+  strategy: {{- toYaml .Values.app.strategy | nindent 4 }}
+  selector:
+    matchLabels:
+      {{- include "eltmo.selectorLabels" . | nindent 6 }}
+      app.kubernetes.io/component: app
+  template:
+    metadata:
+      labels:
+        {{- include "eltmo.selectorLabels" . | nindent 8 }}
+        app.kubernetes.io/component: app
+        {{- with .Values.app.podLabels }}{{ toYaml . | nindent 8 }}{{ end }}
+      annotations:
+        checksum/config: {{ include (print $.Template.BasePath "/configmap.yaml") . | sha256sum }}
+        {{- with .Values.app.podAnnotations }}{{ toYaml . | nindent 8 }}{{ end }}
+    spec:
+      serviceAccountName: {{ include "eltmo.serviceAccountName" . }}
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets: {{- toYaml . | nindent 8 }}
+      {{- end }}
+      securityContext: {{- toYaml .Values.podSecurityContext | nindent 8 }}
+      terminationGracePeriodSeconds: {{ .Values.app.terminationGracePeriodSeconds }}
+      {{- if .Values.postgresql.enabled }}
+      initContainers:
+        - name: wait-for-database
+          image: {{ .Values.postgresql.image }}
+          command: ["sh", "-c", "until pg_isready -U eltmo -h {{ $fullname }}-postgresql -p 5432; do echo waiting for the database; sleep 2; done"]
+          securityContext: {{- toYaml .Values.securityContext | nindent 12 }}
+      {{- end }}
+      containers:
+        - name: app
+          image: {{ include "eltmo.image" . }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          securityContext: {{- toYaml .Values.securityContext | nindent 12 }}
+          ports:
+            - { name: http, containerPort: 8000, protocol: TCP }
+          envFrom:
+            {{- include "eltmo.envFrom" (dict "root" .) | nindent 12 }}
+          env:
+            - name: {{ include "eltmo.prefix" $ }}INSTANCE_NAME
+              valueFrom: { fieldRef: { fieldPath: metadata.name } }
+            - name: {{ include "eltmo.prefix" $ }}ADMIN_USER
+              value: {{ .Values.admin.username | quote }}
+            - name: {{ include "eltmo.prefix" $ }}ADMIN_PASSWORD
+              valueFrom: { secretKeyRef: { name: {{ include "eltmo.secretName" . }}, key: {{ include "eltmo.prefix" $ }}ADMIN_PASSWORD, optional: true } }
+            {{- $extra := dict (print $pre "EMBEDDED_RUNNER") (ternary "on" "off" .Values.app.embeddedRunner) (print $pre "RUNNER_POOLS") .Values.app.runnerPools (print $pre "MAX_CONCURRENT_RUNS") .Values.app.maxConcurrentRuns (print $pre "SCHEDULER") (ternary "off" "on" .Values.app.scheduler.dedicated) }}
+            {{- include "eltmo.env" (dict "root" . "extra" $extra) | nindent 12 }}
+          startupProbe:
+            httpGet: { path: /api/health, port: http }
+            periodSeconds: 5
+            failureThreshold: 60
+          readinessProbe:
+            httpGet: { path: /api/ready, port: http }
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 3
+          livenessProbe:
+            httpGet: { path: /api/health, port: http }
+            periodSeconds: 20
+            timeoutSeconds: 5
+            failureThreshold: 6
+          resources: {{- toYaml .Values.app.resources | nindent 12 }}
+          volumeMounts:
+            - { name: data, mountPath: /data }
+            - { name: tmp, mountPath: /tmp }
+            {{- if .Values.app.updaterHostPath }}
+            - { name: updater-inbox, mountPath: /updater/inbox }
+            - { name: updater-outbox, mountPath: /updater/outbox, readOnly: true }
+            {{- end }}
+      volumes:
+        - name: data
+          {{- if .Values.persistence.enabled }}
+          persistentVolumeClaim:
+            claimName: {{ include "eltmo.claimName" (dict "root" . "namespace" .Release.Namespace "claim" "") }}
+          {{- else }}
+          emptyDir: {}
+          {{- end }}
+        - name: tmp
+          emptyDir: {}
+        {{- if .Values.app.updaterHostPath }}
+        - name: updater-inbox
+          hostPath: { path: {{ .Values.app.updaterHostPath }}/inbox, type: Directory }
+        - name: updater-outbox
+          hostPath: { path: {{ .Values.app.updaterHostPath }}/outbox, type: Directory }
+        {{- end }}
+      {{- with .Values.app.nodeSelector }}
+      nodeSelector: {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.app.tolerations }}
+      tolerations: {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.app.affinity }}
+      affinity: {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- if .Values.app.topologySpreadConstraints }}
+      topologySpreadConstraints: {{- toYaml .Values.app.topologySpreadConstraints | nindent 8 }}
+      {{- else }}
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels:
+              {{- include "eltmo.selectorLabels" . | nindent 14 }}
+              app.kubernetes.io/component: app
+      {{- end }}

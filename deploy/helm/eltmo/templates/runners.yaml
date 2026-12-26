@@ -1,0 +1,247 @@
+{{- $pre := include "eltmo.prefix" $ }}
+{{- $fullname := include "eltmo.fullname" . }}
+{{- range .Values.runners.pools }}
+{{- $p := include "eltmo.pool" (dict "root" $ "pool" .) | fromYaml }}
+{{- $name := printf "%s-runner-%s" $fullname $p.name | trunc 63 | trimSuffix "-" }}
+{{- $k8s := eq $p.executor "kubernetes" }}
+{{- $claim := "" }}
+{{- if or $.Values.persistence.enabled $p.persistence.existingClaim }}
+{{- $claim = include "eltmo.claimName" (dict "root" $ "namespace" $p.namespace "claim" $p.persistence.existingClaim) }}
+{{- end }}
+{{- $runEnv := dict (print $pre "EMBEDDED_RUNNER") "off" (print $pre "MAX_CONCURRENT_RUNS") $p.capacity (print $pre "DRAIN_SECONDS") $p.drainSeconds }}
+{{- range $k, $v := $p.env }}{{ $_ := set $runEnv $k $v }}{{ end }}
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: {{ $name }}
+  namespace: {{ $p.namespace }}
+  labels: {{- include "eltmo.labels" $ | nindent 4 }}
+  {{- with $p.serviceAccount.annotations }}
+  annotations: {{- toYaml . | nindent 4 }}
+  {{- end }}
+automountServiceAccountToken: {{ $k8s }}
+{{- if $k8s }}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: {{ $name }}
+  namespace: {{ $p.namespace }}
+  labels: {{- include "eltmo.labels" $ | nindent 4 }}
+rules:
+  - apiGroups: [batch]
+    resources: [jobs]
+    verbs: [create, get, list, watch, delete]
+  - apiGroups: [""]
+    resources: [pods]
+    verbs: [get, list, watch]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: {{ $name }}
+  namespace: {{ $p.namespace }}
+  labels: {{- include "eltmo.labels" $ | nindent 4 }}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: {{ $name }}
+subjects:
+  - kind: ServiceAccount
+    name: {{ $name }}
+    namespace: {{ $p.namespace }}
+---
+{{- $job := dict
+  "apiVersion" "batch/v1"
+  "kind" "Job"
+  "metadata" (dict "labels" (merge (dict "app.kubernetes.io/component" "run") (include "eltmo.selectorLabels" $ | fromYaml)))
+  "spec" (dict
+    "backoffLimit" 0
+    "activeDeadlineSeconds" $p.jobPod.activeDeadlineSeconds
+    "ttlSecondsAfterFinished" $p.jobPod.ttlSecondsAfterFinished
+    "template" (dict
+      "metadata" (dict "labels" (merge (dict "app.kubernetes.io/component" "run") (include "eltmo.selectorLabels" $ | fromYaml)) "annotations" ($p.jobPod.podAnnotations | default (dict)))
+      "spec" (dict
+        "restartPolicy" "Never"
+        "serviceAccountName" $name
+        "automountServiceAccountToken" false
+        "securityContext" $.Values.podSecurityContext
+        "imagePullSecrets" ($.Values.imagePullSecrets | default (list))
+        "nodeSelector" ($p.jobPod.nodeSelector | default (dict))
+        "tolerations" ($p.jobPod.tolerations | default (list))
+        "affinity" ($p.jobPod.affinity | default (dict))
+        "containers" (list (dict
+          "name" "run"
+          "image" (include "eltmo.image" $)
+          "imagePullPolicy" $.Values.image.pullPolicy
+          "securityContext" $.Values.securityContext
+          "resources" $p.jobPod.resources
+          "envFrom" (include "eltmo.envFrom" (dict "root" $ "extraEnvFrom" $p.extraEnvFrom) | fromYamlArray)
+          "env" (include "eltmo.env" (dict "root" $ "extra" $runEnv "extraEnv" $p.extraEnv "isolatedSecret" $p.isolation.existingSecret "isolatedPools" $p.pools) | fromYamlArray)
+          "volumeMounts" (list (dict "name" "data" "mountPath" "/data") (dict "name" "tmp" "mountPath" "/tmp"))
+        ))
+        "volumes" (list
+          (ternary (dict "name" "data" "persistentVolumeClaim" (dict "claimName" $claim)) (dict "name" "data" "emptyDir" (dict)) (ne $claim ""))
+          (dict "name" "tmp" "emptyDir" (dict)))
+      )
+    )
+  )
+}}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ $name }}-job
+  namespace: {{ $p.namespace }}
+  labels: {{- include "eltmo.labels" $ | nindent 4 }}
+data:
+  job-template.json: {{ toJson $job | quote }}
+{{- end }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $name }}
+  namespace: {{ $p.namespace }}
+  labels:
+    {{- include "eltmo.labels" $ | nindent 4 }}
+    app.kubernetes.io/component: runner
+    {{ include "eltmo.labelDomain" $ }}/runner-pool: {{ $p.name }}
+spec:
+  {{- if not $p.autoscaling.enabled }}
+  replicas: {{ $p.replicas }}
+  {{- end }}
+  strategy:
+    type: RollingUpdate
+    rollingUpdate: { maxSurge: 1, maxUnavailable: 0 }
+  selector:
+    matchLabels:
+      {{- include "eltmo.selectorLabels" $ | nindent 6 }}
+      app.kubernetes.io/component: runner
+      {{ include "eltmo.labelDomain" $ }}/runner-pool: {{ $p.name }}
+  template:
+    metadata:
+      labels:
+        {{- include "eltmo.selectorLabels" $ | nindent 8 }}
+        app.kubernetes.io/component: runner
+        {{ include "eltmo.labelDomain" $ }}/runner-pool: {{ $p.name }}
+      annotations:
+        checksum/config: {{ include (print $.Template.BasePath "/configmap.yaml") $ | sha256sum }}
+        {{- with $p.podAnnotations }}{{ toYaml . | nindent 8 }}{{ end }}
+    spec:
+      serviceAccountName: {{ $name }}
+      automountServiceAccountToken: {{ $k8s }}
+      {{- with $.Values.imagePullSecrets }}
+      imagePullSecrets: {{- toYaml . | nindent 8 }}
+      {{- end }}
+      securityContext: {{- toYaml $.Values.podSecurityContext | nindent 8 }}
+      # a runner stops taking runs on SIGTERM and waits for its runs (drainSeconds) before exiting
+      terminationGracePeriodSeconds: {{ add $p.drainSeconds 30 }}
+      containers:
+        - name: runner
+          image: {{ include "eltmo.image" $ }}
+          imagePullPolicy: {{ $.Values.image.pullPolicy }}
+          securityContext: {{- toYaml $.Values.securityContext | nindent 12 }}
+          command: ["python", "-m", "app.worker"]
+          args:
+            - --pools
+            - {{ join "," $p.pools | quote }}
+            - --capacity
+            - {{ $p.capacity | quote }}
+            - --executor
+            - {{ $p.executor }}
+          envFrom:
+            {{- include "eltmo.envFrom" (dict "root" $ "extraEnvFrom" $p.extraEnvFrom) | nindent 12 }}
+          env:
+            {{- if $k8s }}
+            - { name: {{ include "eltmo.prefix" $ }}K8S_NAMESPACE, value: {{ $p.namespace | quote }} }
+            - { name: {{ include "eltmo.prefix" $ }}K8S_JOB_TEMPLATE, value: /etc/eltmo/job-template.json }
+            {{- end }}
+            {{- include "eltmo.env" (dict "root" $ "extra" $runEnv "extraEnv" $p.extraEnv "isolatedSecret" $p.isolation.existingSecret "isolatedPools" $p.pools) | nindent 12 }}
+          resources: {{- toYaml $p.resources | nindent 12 }}
+          volumeMounts:
+            - { name: data, mountPath: /data }
+            - { name: tmp, mountPath: /tmp }
+            {{- if $k8s }}
+            - { name: job-template, mountPath: /etc/eltmo, readOnly: true }
+            {{- end }}
+      volumes:
+        - name: data
+          {{- if $claim }}
+          persistentVolumeClaim: { claimName: {{ $claim }} }
+          {{- else }}
+          emptyDir: {}
+          {{- end }}
+        - name: tmp
+          emptyDir: {}
+        {{- if $k8s }}
+        - name: job-template
+          configMap: { name: {{ $name }}-job }
+        {{- end }}
+      {{- with $p.nodeSelector }}
+      nodeSelector: {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with $p.tolerations }}
+      tolerations: {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with $p.affinity }}
+      affinity: {{- toYaml . | nindent 8 }}
+      {{- end }}
+{{- if $p.autoscaling.enabled }}
+{{- if eq $p.autoscaling.type "keda" }}
+{{- $quoted := list }}
+{{- range $p.pools }}{{ $quoted = append $quoted (printf "'%s'" (replace "'" "''" .)) }}{{ end }}
+---
+apiVersion: keda.sh/v1alpha1
+kind: ScaledObject
+metadata:
+  name: {{ $name }}
+  namespace: {{ $p.namespace }}
+  labels: {{- include "eltmo.labels" $ | nindent 4 }}
+spec:
+  scaleTargetRef:
+    name: {{ $name }}
+  minReplicaCount: {{ $p.autoscaling.minReplicas }}
+  maxReplicaCount: {{ $p.autoscaling.maxReplicas }}
+  pollingInterval: {{ $p.autoscaling.pollingInterval }}
+  cooldownPeriod: {{ $p.autoscaling.cooldownPeriod }}
+  advanced:
+    horizontalPodAutoscalerConfig:
+      behavior:
+        scaleDown:
+          stabilizationWindowSeconds: {{ $p.autoscaling.cooldownPeriod }}
+          policies:
+            - { type: Pods, value: 1, periodSeconds: 60 }
+  triggers:
+    # waiting plus running runs of the pool, divided by the runs one runner pod takes
+    - type: postgresql
+      metadata:
+        connectionFromEnv: {{ include "eltmo.prefix" $ }}DATABASE_URL
+        query: "SELECT COUNT(*) FROM run_queue WHERE status IN ('queued', 'claimed') AND pool IN ({{ join ", " $quoted }})"
+        targetQueryValue: {{ $p.capacity | quote }}
+        activationTargetQueryValue: "0"
+{{- else if eq $p.autoscaling.type "hpa" }}
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: {{ $name }}
+  namespace: {{ $p.namespace }}
+  labels: {{- include "eltmo.labels" $ | nindent 4 }}
+spec:
+  scaleTargetRef: { apiVersion: apps/v1, kind: Deployment, name: {{ $name }} }
+  minReplicas: {{ max 1 $p.autoscaling.minReplicas }}
+  maxReplicas: {{ $p.autoscaling.maxReplicas }}
+  behavior:
+    scaleDown:
+      stabilizationWindowSeconds: {{ $p.autoscaling.cooldownPeriod }}
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target: { type: Utilization, averageUtilization: {{ $p.autoscaling.targetCPUUtilizationPercentage }} }
+{{- else }}
+{{- fail (printf "runners.pools %s: autoscaling.type must be keda or hpa" $p.name) }}
+{{- end }}
+{{- end }}
+{{- end }}

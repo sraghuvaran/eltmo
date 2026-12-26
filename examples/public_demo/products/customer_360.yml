@@ -1,0 +1,13 @@
+kind: DataProduct
+name: customer_360
+title: Customer 360
+description: One row per customer, with their orders, lifetime value and support history.
+audience: Marketing and customer success
+questions:
+  - Which customers buy most?
+  - Who has not ordered for a while?
+limits: Guest checkouts are not included.
+domain: customer
+owner: growth-data@example.com
+status: active
+models: [dim_customers, fct_orders]

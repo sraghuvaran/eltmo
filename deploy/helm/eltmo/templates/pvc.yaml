@@ -1,0 +1,49 @@
+{{- if and .Values.persistence.enabled (not .Values.persistence.existingClaim) }}
+{{- $fullname := include "eltmo.fullname" . }}
+{{- $nfs := .Values.persistence.nfs }}
+{{- $nss := (include "eltmo.namespaces" . | fromYaml).items }}
+{{- range $ns := $nss }}
+{{- if or (eq $ns $.Release.Namespace) $nfs.server }}
+{{- if $nfs.server }}
+---
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: {{ $fullname }}-data-{{ $ns }}
+  labels:
+    {{- include "eltmo.labels" $ | nindent 4 }}
+    {{ include "eltmo.labelDomain" $ }}/volume: {{ $fullname }}-data-{{ $ns }}
+spec:
+  capacity: { storage: {{ $.Values.persistence.size }} }
+  accessModes: [ReadWriteMany]
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: ""
+  nfs:
+    server: {{ $nfs.server }}
+    path: {{ $nfs.path | default "/" }}
+{{- end }}
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ $fullname }}-data
+  namespace: {{ $ns }}
+  labels: {{- include "eltmo.labels" $ | nindent 4 }}
+  annotations:
+    helm.sh/resource-policy: keep
+spec:
+  accessModes: {{- toYaml (ternary (list "ReadWriteMany") $.Values.persistence.accessModes (not (empty $nfs.server))) | nindent 4 }}
+  resources:
+    requests:
+      storage: {{ $.Values.persistence.size }}
+  {{- if $nfs.server }}
+  storageClassName: ""
+  selector:
+    matchLabels:
+      {{ include "eltmo.labelDomain" $ }}/volume: {{ $fullname }}-data-{{ $ns }}
+  {{- else if $.Values.persistence.storageClass }}
+  storageClassName: {{ $.Values.persistence.storageClass | quote }}
+  {{- end }}
+{{- end }}
+{{- end }}
+{{- end }}

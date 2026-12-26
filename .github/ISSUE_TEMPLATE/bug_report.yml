@@ -1,0 +1,43 @@
+name: Something is broken
+description: Report a bug
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        For a security problem, use [Report a vulnerability](https://github.com/sraghuvaran/eltmo/security/advisories/new) instead.
+        Please remove passwords, tokens and private data from logs and screenshots.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+    validations: { required: true }
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can we see it ourselves?
+      description: Steps from a fresh start. If it also happens with the sample project, say so, because that helps a lot.
+    validations: { required: true }
+  - type: input
+    id: version
+    attributes:
+      label: Eltmo version
+      description: Admin > Versions and upgrades, or the commit you run
+    validations: { required: true }
+  - type: dropdown
+    id: install
+    attributes:
+      label: How do you run it?
+      options: [On my own machine, Docker Compose, One VM with k3s, Kubernetes with Helm, Something else]
+    validations: { required: true }
+  - type: input
+    id: warehouse
+    attributes:
+      label: Warehouse and dbt version
+      placeholder: PostgreSQL 16, dbt Core 1.12
+  - type: textarea
+    id: logs
+    attributes:
+      label: Log
+      description: From the run page, the browser console or the server
+      render: text

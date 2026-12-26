@@ -1,0 +1,18 @@
+# Control-plane VM: add this to the repository's docker-compose.yml.
+#
+#   docker compose -f docker-compose.yml -f deploy/vm/control-plane.compose.yml up -d
+#
+# What it changes:
+#  - /data is the shared NFS folder (mounted on the host at /srv/eltmo-data; set
+#    ELTMO_SHARED_DIR in .env if yours is elsewhere), not a local volume
+#  - the app database accepts connections from the runner VMs (published on the VM's private IP)
+# Everything else (ELTMO_EMBEDDED_RUNNER=off, ELTMO_ENFORCE_ENV_POOLS=on, ...) comes from .env.
+# See docs/install.md, section 17.
+services:
+  eltmo:
+    volumes:
+      - ${ELTMO_SHARED_DIR:-/srv/eltmo-data}:/data
+  appdb:
+    ports:
+      # APP_DB_BIND = this VM's private IP (for example 10.0.1.10). Never 0.0.0.0 on a public address.
+      - "${APP_DB_BIND:?set APP_DB_BIND in .env to this VM's private IP}:5432:5432"
