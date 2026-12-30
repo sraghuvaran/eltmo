@@ -676,13 +676,16 @@ def graph_extras(project: dict[str, Any], manifest: dict[str, Any] | None = None
     return nodes, edges
 
 
-def readers(project_id: int, uid: str, project: dict[str, Any] | None = None) -> list[dict[str, Any]]:
-    """Dashboards that read a node, in the shape of data contract consumers."""
-    rows = store.list_bi_dashboards(project_id)
-    if not rows or project is None:
-        return []
+def readers(project_id: int, uid: str, project: dict[str, Any] | None = None,
+            known: list[dict[str, Any]] | None = None) -> list[dict[str, Any]]:
+    """Dashboards that read a node, in the shape of data contract consumers. ``known``: what ``resolved`` returned, for
+    callers that ask about many nodes."""
+    if known is None:
+        if project is None or not store.list_bi_dashboards(project_id):
+            return []
+        known = resolved(project, project_id)
     out = []
-    for d in resolved(project, project_id):
+    for d in known:
         if any(u["unique_id"] == uid for u in d["upstream"]):
             out.append({"unique_id": node_id(d), "name": d["name"], "type": "bi_dashboard", "owner": d.get("owner"),
                         "team": None, "url": d.get("url")})

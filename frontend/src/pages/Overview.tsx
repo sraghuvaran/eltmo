@@ -130,7 +130,8 @@ export default function Overview() {
     : first ? [
       `${NUMBER[h.problems.count] ?? h.problems.count} ${h.problems.count === 1 ? KIND[first.resource_type] ?? 'thing' : 'things'} to fix`,
       `${healthy ? `${plural(healthy, 'model is', 'models are')} healthy` : 'No model is healthy'} in ${viewed}.`]
-    : healthy ? ['Everything is healthy', `Nothing is failing in ${viewed}.`]
+    : healthy && healthy === h.models.length ? ['Everything is healthy', `Nothing is failing in ${viewed}.`]
+    : healthy ? ['Nothing is failing', `${healthy} of ${h.models.length} models are healthy in ${viewed}.`]
     : ['Nothing is failing', `No model has been checked in ${viewed} yet.`]
   // an environment's own work is its jobs; your workspace's is the commands you ran
   const jobView = h.job_runs?.length > 0

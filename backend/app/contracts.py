@@ -453,7 +453,23 @@ def _sla_for(project: dict[str, Any], uid: str, node: dict[str, Any]) -> tuple[A
     return None
 
 
-def readers(m: dict[str, Any], uid: str, project: dict[str, Any] | None = None) -> list[dict[str, Any]]:
+def outside_readers(project: dict[str, Any]) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    """The dashboards and reports of a project with what they read, once, for asking ``readers`` about many nodes."""
+    from . import bi, reportlineage
+
+    try:
+        dashboards = bi.resolved(project, project["id"]) if store.list_bi_dashboards(project["id"]) else []
+    except Exception:  # noqa: BLE001 - dashboards are an addition; never break contracts
+        dashboards = []
+    try:
+        reports = reportlineage.resolved(project)
+    except Exception:  # noqa: BLE001 - and so are reports
+        reports = []
+    return dashboards, reports
+
+
+def readers(m: dict[str, Any], uid: str, project: dict[str, Any] | None = None,
+            outside: tuple[list[dict[str, Any]], list[dict[str, Any]]] | None = None) -> list[dict[str, Any]]:
     """What reads this node in the dbt project: models, snapshots, exposures, metrics (not tests), and,
     when the project is given, dashboards synced from BI tools and reports."""
     all_nodes = artifacts.all_nodes(m)
@@ -471,13 +487,13 @@ def readers(m: dict[str, Any], uid: str, project: dict[str, Any] | None = None) 
         from . import bi
 
         try:
-            out += [r for r in bi.readers(project["id"], uid, project) if r["name"] not in {o["name"] for o in out}]
+            out += [r for r in bi.readers(project["id"], uid, project, outside[0] if outside else None) if r["name"] not in {o["name"] for o in out}]
         except Exception:  # noqa: BLE001 - dashboards are an addition; never break contracts
             pass
         try:
             from . import reportlineage
 
-            out += reportlineage.readers(project, {uid})
+            out += reportlineage.readers(project, {uid}, outside[1] if outside else None)
         except Exception:  # noqa: BLE001 - and so are reports
             pass
     return out

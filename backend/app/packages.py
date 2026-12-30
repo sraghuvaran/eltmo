@@ -24,7 +24,6 @@ POPULAR = [
     {"package": "dbt-labs/audit_helper", "version": [">=0.12.0", "<0.13.0"], "description": "Compare relations while refactoring"},
     {"package": "dbt-labs/dbt_project_evaluator", "version": [">=1.0.0", "<2.0.0"], "description": "Best-practice checks for your DAG"},
     {"package": "godatadriven/dbt_date", "version": [">=0.14.0", "<0.15.0"], "description": "Date dimensions and date macros"},
-    {"package": "calogica/dbt_date", "version": [">=0.10.0", "<0.11.0"], "description": "Date macros (older package)"},
     {"package": "dbt-labs/dbt_external_tables", "version": [">=0.11.0", "<0.12.0"], "description": "External tables as sources"},
 ]
 

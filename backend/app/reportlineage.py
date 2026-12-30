@@ -144,10 +144,11 @@ def using(project: dict[str, Any], pairs: set[tuple[str, str]]) -> list[dict[str
     return out
 
 
-def readers(project: dict[str, Any], uids: set[str]) -> list[dict[str, Any]]:
-    """Reports that read any of these nodes, themselves or through a metric."""
+def readers(project: dict[str, Any], uids: set[str], known: list[dict[str, Any]] | None = None) -> list[dict[str, Any]]:
+    """Reports that read any of these nodes, themselves or through a metric. ``known``: what ``resolved`` returned, for
+    callers that ask about many nodes."""
     out = []
-    for r in resolved(project):
+    for r in resolved(project) if known is None else known:
         hit = next((u for u in [*r["upstream"], *r["through"]] if u["unique_id"] in uids), None)
         if hit:
             out.append({"unique_id": r["node"], "name": r["title"], "type": "report", "owner": None, "team": None,

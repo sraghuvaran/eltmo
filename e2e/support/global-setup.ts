@@ -76,7 +76,7 @@ function installPackages(dir: string): boolean {
   const pkgs: [string, string, string][] = [
     ['elementary', 'https://github.com/elementary-data/dbt-data-reliability.git', '0.18.3'],
     ['dbt_expectations', 'https://github.com/metaplane/dbt-expectations.git', '0.10.9'],
-    ['dbt_date', 'https://github.com/calogica/dbt-date.git', '0.10.1'],
+    ['dbt_date', 'https://github.com/godatadriven/dbt-date.git', '0.10.1'],
     ['dbt_utils', 'https://github.com/dbt-labs/dbt-utils.git', '1.3.0'],
   ]
   fs.mkdirSync(path.join(dir, 'dbt_packages'), { recursive: true })

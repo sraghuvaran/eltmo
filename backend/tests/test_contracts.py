@@ -262,6 +262,20 @@ def test_save_overview_and_coverage(shop):
     assert node[0]["name"] == "orders"
 
 
+def test_coverage_reads_dashboards_and_reports_once(shop, monkeypatch):
+    # asking per table took seconds on To do, Contracts and Products in a project with a hundred models
+    from app import reportlineage, store
+
+    c, pid, _ = shop
+    asked = []
+    dashboards, reports = store.list_bi_dashboards, reportlineage.resolved
+    monkeypatch.setattr(store, "list_bi_dashboards", lambda *a, **k: asked.append("dashboards") or dashboards(*a, **k))
+    monkeypatch.setattr(reportlineage, "resolved", lambda *a, **k: asked.append("reports") or reports(*a, **k))
+    cov = c.get(f"/api/projects/{pid}/contracts").json()["coverage"]
+    assert len(cov["models"]) + len(cov["sources"]) > 1
+    assert asked.count("dashboards") <= 1 and asked.count("reports") <= 1
+
+
 # ---- checking -----------------------------------------------------------------------------------------
 
 def test_check_reads_profiles_tests_sql_and_freshness(shop, monkeypatch):
