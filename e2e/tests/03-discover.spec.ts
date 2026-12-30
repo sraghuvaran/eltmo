@@ -97,6 +97,14 @@ test.describe('lineage', () => {
     await expect(page.locator('.col.hl')).toHaveCount(0)
   })
 
+  test('the graph stays light on a computer set to dark', async ({ page, pid }) => {
+    await page.emulateMedia({ colorScheme: 'dark' })
+    await go(page, `/p/${pid}/lineage`)
+    await page.getByRole('button', { name: 'model dim_customers' }).click()
+    await expect(page.locator('.react-flow__node').first()).toBeVisible()
+    await expect(page.locator('.react-flow')).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
+  })
+
   test('the type filters hide and show node kinds', async ({ page, pid }) => {
     await go(page, `/p/${pid}/lineage`)
     await page.getByRole('button', { name: 'model dim_customers' }).click()

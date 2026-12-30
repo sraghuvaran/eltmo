@@ -21,6 +21,7 @@ from . import alerts, config, environments, git_ops, github_flow, sprints, store
 
 log = logging.getLogger("eltmo.releases")
 PR_NUMBER = re.compile(r"\(#(\d+)\)\s*$|^Merge pull request #(\d+)\b")
+CI_MARK = re.compile(r"\s*\[(?:skip ci|ci skip|no ci|skip actions|actions skip)\]", re.I)  # for GitHub, not for readers
 MERGED_FROM = re.compile(r"^Merge pull request #\d+ from [^/\s]+/(?P<head>\S+)")
 ROLLED_BACK = re.compile(r"^(?:roll\s?back|revert)\b", re.I)
 BULLET = re.compile(r"^\s*[-*]\s+(.+?)(?:\s+\(([0-9a-f]{7,40}),\s*([^)]*)\))?\s*$")
@@ -28,13 +29,14 @@ MAX_ENTRIES = 200
 
 
 def _pr_of(subject: str) -> int | None:
-    m = PR_NUMBER.search(subject.strip())
+    m = PR_NUMBER.search(CI_MARK.sub("", subject).strip())
     return int(next(g for g in m.groups() if g)) if m else None
 
 
 def _clean(subject: str) -> str:
-    """A title without the PR number or a trailing "Co-authored-by: ..." trailer."""
+    """A title without the PR number, "[skip ci]" or a trailing "Co-authored-by: ..." trailer."""
     subject = re.split(r"\s+Co-authored-by:", subject, maxsplit=1, flags=re.I)[0]
+    subject = CI_MARK.sub("", subject)
     return re.sub(r"\s*\(#\d+\)\s*$", "", subject).strip()
 
 
@@ -79,7 +81,7 @@ def entries_from(commits: list[dict[str, str]]) -> list[dict[str, Any]]:
 
     def add(subject: str, author: str, sha: str | None, body: str = "", via: str | None = None) -> None:
         pr = _pr_of(subject)
-        key = f"pr{pr}" if pr else f"{subject}"
+        key = f"pr{pr}" if pr else _clean(subject)
         if key in seen:
             return
         seen.add(key)

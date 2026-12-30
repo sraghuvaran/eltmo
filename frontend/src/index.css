@@ -150,6 +150,8 @@ dl.kv dt { color: var(--muted); font-size: var(--label); }
 dl.kv dd { margin: 0; }
 .grid > .panel + .panel, .grid > .panel { margin-top: 0; }
 code, pre, .mono, .cm-editor { font-variant-ligatures: none; }
+/* The app has no dark theme; without this the canvas goes black on a computer set to dark. */
+.react-flow { color-scheme: light; }
 .react-flow__controls button { padding: 0; border-radius: 0; border: none; border-bottom: 1px solid var(--line); }
 .grid + .panel, .panel + .grid { margin-top: 16px; }
 

@@ -97,6 +97,14 @@ def test_titles_drop_coauthor_trailers():
     assert got[0]["title"] == "new commits"
 
 
+def test_a_ci_marker_is_not_part_of_the_title():
+    from app import releases
+
+    got = releases.entries_from([{"sha": "e" * 40, "author": "ada", "at": "", "body": "", "subject": s}
+                                 for s in ("Fix totals (#12) [skip ci]", "Fix totals (#12)", "Tidy up [skip ci]")])
+    assert [(e["title"], e["pr"]) for e in got] == [("Fix totals", 12), ("Tidy up", None)]
+
+
 def test_bodies_drop_trailers_in_any_case():
     from app import releases
 

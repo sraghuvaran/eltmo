@@ -811,6 +811,7 @@ def coverage(project: dict[str, Any], entries: list[dict[str, Any]]) -> dict[str
     if m:
         root = (m.get("metadata") or {}).get("project_name")
         groups = m.get("groups")
+        outside = contracts.outside_readers(project)
         for uid, n in (m.get("nodes") or {}).items():
             if n.get("resource_type") != "model" or n.get("package_name") != root or uid in covered or n.get("name") in covered_tables:
                 continue
@@ -818,12 +819,12 @@ def coverage(project: dict[str, Any], entries: list[dict[str, Any]]) -> dict[str
             cert = governance.certification(n)
             why = "public" if access == "public" else "certified" if cert == "certified" else None
             if why:
-                r = contracts.readers(m, uid, project)
+                r = contracts.readers(m, uid, project, outside)
                 out["models"].append({"unique_id": uid, "name": n["name"], "why": why, "readers": len(r),
                                       "owner": governance.ownership(n, groups)["owner"]})
         for uid, s in (m.get("sources") or {}).items():
             if s.get("package_name") == root and uid not in covered:
-                r = contracts.readers(m, uid, project)
+                r = contracts.readers(m, uid, project, outside)
                 out["sources"].append({"unique_id": uid, "name": f"{s.get('source_name')}.{s['name']}", "readers": len(r),
                                        "freshness": bool(contracts._freshness_from_node(s))})
         out["sources"].sort(key=lambda x: (-x["readers"], x["name"]))

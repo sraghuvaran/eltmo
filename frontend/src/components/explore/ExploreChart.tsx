@@ -115,6 +115,11 @@ export default function ExploreChart({ plot, type, label, fmt, apart }: {
       setHover(Math.max(0, Math.min(n - 1, bars ? Math.floor(at / band) : Math.round((at / pw) * (n - 1)))))
     }
     const room = Math.max(...xs.map((v) => Math.min(v.length, 14))) * 6.4 + 14, every = Math.max(1, Math.ceil(room / (bars ? band : pw / Math.max(n - 1, 1))))
+    // the first and last names of a line stay inside the picture, so they lean towards their neighbour: centre the first where
+    // the scale beside it leaves room, and leave out a last one that would run into the name before it
+    const long = (i: number) => Math.min(xs[i].length, 14) * 6.4
+    const lean = (i: number) => (bars || n < 2 ? 'middle' : i === 0 && long(0) / 2 > L ? 'start' : i === n - 1 ? 'end' : 'middle')
+    const named = (i: number) => i % every === 0 && !(lean(i) === 'end' && i >= every && px(i) - long(i) < px(i - every) + long(i - every) / 2 + 8)
     tipAt = hover === null ? {} : px(hover) > width / 2 ? { right: width - px(hover) + 12, top: 4 } : { left: px(hover) + 12, top: 4 }
     // a line stops where there is no number
     const runs = (k: number) => {
@@ -126,7 +131,7 @@ export default function ExploreChart({ plot, type, label, fmt, apart }: {
     body = (
       <svg width={width} height={H} role="img" aria-label={said} onPointerMove={near} onPointerDown={near} onPointerLeave={() => setHover(null)}>
         {ticks.map((t) => <g key={t}><line x1={L} x2={width - R} y1={py(t)} y2={py(t)} className="chart-grid" /><text x={L - 8} y={py(t) + 4} textAnchor="end" className="chart-axis">{fmt(t, true)}</text></g>)}
-        {xs.map((v, i) => i % every === 0 && <text key={i} x={px(i)} y={H - 6} textAnchor={!bars && i === 0 && n > 1 ? 'start' : !bars && i === n - 1 && n > 1 ? 'end' : 'middle'} className="chart-axis">{cut(v, 14)}</text>)}
+        {xs.map((v, i) => named(i) && <text key={i} x={px(i)} y={H - 6} textAnchor={lean(i)} className="chart-axis">{cut(v, 14)}</text>)}
         {hover !== null && (bars ? <rect x={L + band * hover} y={T} width={band} height={ph} fill="var(--hover)" style={{ mixBlendMode: 'multiply' }} /> : <line x1={px(hover)} x2={px(hover)} y1={T} y2={T + ph} className="chart-cross" />)}
         {bars && pieces.map((p, k) => p.map((q, i) => {
           if (!q || q[0] === q[1]) return null

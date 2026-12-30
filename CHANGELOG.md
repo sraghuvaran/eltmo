@@ -12,7 +12,7 @@ See docs/install.md, "Upgrading and rolling back".
 
 ## [Unreleased]
 
-## [0.5.0] - 2026-12-26
+## [0.5.0] - 2026-12-30
 
 Flags: needs-migration, breaking
 
@@ -22,6 +22,12 @@ The database gets new tables, for how much the AI features used, for governance 
 
 **Before you upgrade:** if `ELTMO_PASSWORD_LOGIN=false` is set, the server now refuses passwords instead of only hiding the form. Make sure an admin can sign in with single sign-on or GitHub first.
 
+- **Lineage stays readable on a computer set to dark mode.** Its background, and that of the job graph, turned black while the rest of the app stayed light.
+- **Govern > To do, Contracts and Products open faster** in a project with many models. They looked up dashboards and reports again for every table.
+- **Home says "Everything is healthy" only when it is.** With warnings it says that nothing is failing and how many models are healthy.
+- **Release notes keep the link to the pull request** when its title ends in `[skip ci]`, and leave the marker out.
+- **Packages no longer suggests `calogica/dbt_date`**, which was taken off GitHub. `godatadriven/dbt_date` is its maintained successor.
+- **Dates under a line chart in Explore no longer run into each other** at the two ends.
 - **Start branch is safe for a new developer.** When it was the first thing somebody clicked, before they had opened Develop, the branch started in the checkout everyone shares.
 - **Only admins choose an environment's Python packages**, as the docs say. The server also accepted them from developers, for Production too.
 - **The setup guide makes a Development environment.** It made only the others, so everyone landed in a read-only one. It also suggests branches and connections by name, and can be tried again when one environment fails.
